@@ -235,7 +235,7 @@ document.getElementById('announcementFile').addEventListener('change', function(
 
   const { data: posts, error } = await db
     .from('announcements')
-    .select('id,title,content,file_path')
+    .select('id,title,content,file_path,scheduled_at,is_published,published_at')
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -283,6 +283,72 @@ editButton.onclick = async () => {
 };
 
 section.appendChild(editButton);
+    if (!post.is_published && post.scheduled_at) {
+  const editScheduleButton = document.createElement('button');
+  editScheduleButton.textContent = 'Edit Schedule';
+
+  editScheduleButton.onclick = async () => {
+    const d = new Date(post.scheduled_at);
+    const localTime = new Date(
+      d.getTime() - d.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 16);
+
+    const newSchedule = prompt(
+      'Enter new date and time (YYYY-MM-DDTHH:mm):',
+      localTime
+    );
+
+    if (newSchedule === null) return;
+
+    const newDate = new Date(newSchedule);
+
+    if (isNaN(newDate.getTime()) || newDate <= new Date()) {
+      alert('Please enter a valid future date and time.');
+      return;
+    }
+
+    const { error } = await db
+      .from('announcements')
+      .update({
+        scheduled_at: newDate.toISOString()
+      })
+      .eq('id', post.id)
+      .eq('is_published', false);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert('Schedule updated successfully!');
+    await loadManageAttachments();
+  };
+
+  section.appendChild(editScheduleButton);
+
+    const cancelScheduleButton = document.createElement('button');
+cancelScheduleButton.textContent = 'Cancel Schedule';
+
+cancelScheduleButton.onclick = async () => {
+  if (!confirm('Cancel this scheduled announcement? It will remain unpublished.')) return;
+
+  const { error } = await db
+    .from('announcements')
+    .update({ scheduled_at: null })
+    .eq('id', post.id)
+    .eq('is_published', false);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert('Schedule cancelled. Announcement remains unpublished.');
+  await loadManageAttachments();
+};
+
+section.appendChild(cancelScheduleButton);
+      }
 
     const { data: files, error: fileError } = await db
       .from('announcement_attachments')
