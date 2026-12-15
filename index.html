@@ -91,28 +91,53 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const status = document.getElementById('status');
 
 window.showTab = function(tab){
- document.getElementById('loginForm').classList.toggle('hidden',tab!=='login');
- document.getElementById('signupForm').classList.toggle('hidden',tab!=='signup');
- document.getElementById('loginTab').classList.toggle('active',tab==='login');
- document.getElementById('signupTab').classList.toggle('active',tab==='signup');
- status.textContent='';
-};
-
-document.getElementById('loginForm').addEventListener('submit',async e=>{
+ 
+document.getElementById('loginForm').addEventListener('submit', async e => {
  e.preventDefault();
- status.textContent='Signing in...';
+ status.textContent = 'Signing in...';
 
- const {data,error}=await supabase.auth.signInWithPassword({
-  email:document.getElementById('loginEmail').value,
-  password:document.getElementById('loginPassword').value
+ const {data,error} = await supabase.auth.signInWithPassword({
+  email: document.getElementById('loginEmail').value,
+  password: document.getElementById('loginPassword').value
  });
 
  if(error){
-  status.textContent=error.message;
+  status.textContent = error.message;
   return;
  }
 
- window.location.href='dashboard.html';
+ const user = data.user;
+
+ const {data:profile,error:profileError} = await supabase
+  .from('profiles')
+  .select('role,status')
+  .eq('id',user.id)
+  .single();
+
+ if(profileError || !profile){
+  status.textContent = 'Unable to load your account profile.';
+  return;
+ }
+
+ if(profile.status === 'suspended'){
+  status.textContent = 'Your account has been suspended. Contact admin.';
+  return;
+ }
+
+ if(profile.status !== 'approved'){
+  status.textContent = 'Your account is pending admin approval.';
+  return;
+ }
+
+ if(profile.role === 'admin'){
+  window.location.href = 'dashboard.html';
+ } 
+ else if(profile.role === 'member'){
+  window.location.href = 'member.html';
+ } 
+ else {
+  status.textContent = 'Invalid account role. Contact admin.';
+ }
 });
 
 document.getElementById('signupForm').addEventListener('submit',async e=>{
