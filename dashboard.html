@@ -52,6 +52,12 @@ small{color:#aaa}
 </section>
   <section>
   <h2>Manage Announcement Attachments</h2>
+    <input
+  type="text"
+  id="announcementSearch"
+  placeholder="Search announcements..."
+  oninput="loadManageAttachments()"
+>
   <div id="manageAttachments">
     Loading announcements...
   </div>
@@ -237,7 +243,7 @@ document.getElementById('announcementFile').addEventListener('change', function(
 
   box.innerHTML = '';
 
-  for (const post of (posts || [])) {
+  const searchText = document.getElementById('announcementSearch').value.trim().toLowerCase();  for (const post of (posts || []).filter(post =>   post.title.toLowerCase().includes(searchText) )) {
     const section = document.createElement('div');
     const heading = document.createElement('h3');
     heading.textContent = post.title;
