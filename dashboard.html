@@ -44,6 +44,8 @@ small{color:#aaa}
 <h2>Publish Announcement</h2>
 <input id="announcementTitle" placeholder="Announcement title">
 <textarea id="announcementContent" rows="4" placeholder="Write your announcement..."></textarea>
+  <label>Upload Image or File</label>
+<input type="file" id="announcementFile" accept="image/*,.pdf,.doc,.docx,.txt,.zip">
 <button onclick="publishAnnouncement()">Publish Announcement</button>
 <div id="announcementResult"></div>
 </section>
@@ -183,32 +185,62 @@ async function changeStatus(id,status) {
   await loadMembers();
 }
 
+
 async function publishAnnouncement() {
   const title = document.getElementById('announcementTitle').value.trim();
   const content = document.getElementById('announcementContent').value.trim();
+  const fileInput = document.getElementById('announcementFile');
+  const file = fileInput.files[0];
   const result = document.getElementById('announcementResult');
 
-  if(!title || !content) {
+  if (!title || !content) {
     result.textContent = 'Enter a title and announcement.';
     return;
   }
 
-  const {error} = await db.from('announcements').insert({
+  result.textContent = 'Publishing...';
+
+  let filePath = null;
+
+  if (file) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    filePath = `${currentUser.id}/${Date.now()}_${safeName}`;
+
+    const { error: uploadError } = await db.storage
+      .from('announcement-files')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      result.textContent = uploadError.message;
+      return;
+    }
+  }
+
+  const { error } = await db.from('announcements').insert({
     title,
     content,
-    author_id:currentUser.id,
-    is_published:true
+    author_id: currentUser.id,
+    is_published: true,
+    file_path: filePath,
+    file_name: file ? file.name : null,
+    file_type: file ? file.type : null
   });
 
-  if(error) {
+  if (error) {
+    if (filePath) {
+      await db.storage.from('announcement-files').remove([filePath]);
+    }
     result.textContent = error.message;
     return;
   }
 
   result.textContent = 'Announcement published successfully!';
+
   document.getElementById('announcementTitle').value = '';
   document.getElementById('announcementContent').value = '';
+  fileInput.value = '';
 }
+
   async function loadAnnouncementViews(){
   const box = document.getElementById('announcementViews');
   box.textContent = 'Loading announcement views...';
