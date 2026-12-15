@@ -53,21 +53,35 @@ const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null;
 let adminId=null;
 
+
 async function start(){
  const {data:{session}}=await db.auth.getSession();
- if(!session){location.href='index.html';return}
+
+ if(!session){
+  location.href='index.html';
+  return;
+ }
+
  user=session.user;
 
  const {data:p,error}=await db.from('profiles')
- .select('role,status').eq('id',user.id).single();
+ .select('role,status')
+ .eq('id',user.id)
+ .single();
 
- if(error){notice('Profile error: '+error.message);return}
+ if(error){
+  notice('Profile error: '+error.message);
+  return;
+ }
+
  if(!p || p.role!=='member' || p.status!=='approved'){
- notice('Your membership is not approved yet.');return;
+  notice('Your membership is not approved yet.');
+  return;
  }
 
  document.getElementById('notice').textContent='Welcome to LHC CONCEPTS!';
  document.getElementById('app').hidden=false;
+
  await loadAnnouncements();
  await loadMessages();
 }
@@ -77,8 +91,6 @@ function notice(message){
 }
 
 async function loadAnnouncements(){
- 
-async function loadAnnouncements(){
  const box=document.getElementById('announcements');
 
  const {data,error}=await db.from('announcements')
@@ -86,7 +98,11 @@ async function loadAnnouncements(){
  .eq('is_published',true)
  .order('created_at',{ascending:false});
 
- if(error){box.textContent=error.message;return}
+ if(error){
+  box.textContent=error.message;
+  return;
+ }
+
  box.innerHTML='';
 
  if(!data.length){
@@ -96,7 +112,6 @@ async function loadAnnouncements(){
 
  for(const post of data){
 
-  // Record this member's view only once
   const {error:viewError}=await db.from('announcement_views')
   .upsert({
    announcement_id:post.id,
@@ -153,4 +168,5 @@ async function loadAnnouncements(){
   box.append(div);
  }
 }
+
 
