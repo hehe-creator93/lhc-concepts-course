@@ -1,125 +1,227 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LHC Concepts | Member Area</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:#eee;font-family:Arial,sans-serif}
-header{padding:20px;background:#111;border-bottom:1px solid #c6a34c;display:flex;justify-content:space-between;align-items:center}
+
+body{
+ margin:0;
+ background:#090909;
+ color:#eee;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ padding:20px;
+ background:#111;
+ border-bottom:1px solid #c6a34c;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+
 h2,h3{color:#d6b45d}
-button{background:#c6a34c;color:#080808;border:0;padding:10px 14px;border-radius:5px;cursor:pointer;margin:4px;font-weight:bold}
-input,textarea{width:100%;padding:12px;background:#171717;color:white;border:1px solid #555;border-radius:5px;margin:8px 0}
-main{max-width:850px;margin:auto;padding:20px}
-section{background:#121212;border:1px solid #383024;border-radius:9px;padding:18px;margin:20px 0}
-.post,.message{padding:14px;border-bottom:1px solid #383024;overflow-wrap:anywhere}
+
+button{
+ background:#c6a34c;
+ color:#080808;
+ border:0;
+ padding:10px 14px;
+ border-radius:5px;
+ cursor:pointer;
+ margin:4px;
+ font-weight:bold;
+}
+
+input,textarea{
+ width:100%;
+ padding:12px;
+ background:#171717;
+ color:white;
+ border:1px solid #555;
+ border-radius:5px;
+ margin:8px 0;
+}
+
+main{
+ max-width:850px;
+ margin:auto;
+ padding:20px;
+}
+
+section{
+ background:#121212;
+ border:1px solid #383024;
+ border-radius:9px;
+ padding:18px;
+ margin:20px 0;
+}
+
+.post,.message{
+ padding:14px;
+ border-bottom:1px solid #383024;
+ overflow-wrap:anywhere;
+}
+
 small{color:#999}
-#notice{color:#d6b45d;padding:12px}
+
+#notice{
+ color:#d6b45d;
+ padding:12px;
+}
+
 </style>
 </head>
+
 <body>
+
 <header>
-<h2>♛ LHC CONCEPTS</h2>
-<button onclick="logout()">Logout</button>
+ <h2>♛ LHC CONCEPTS</h2>
+ <button onclick="logout()">Logout</button>
 </header>
 
 <main>
+
 <h2>Member Dashboard</h2>
+
 <div id="notice">Checking membership...</div>
 
 <div id="app" hidden>
-<section>
-<h3>📢 Community Announcements</h3>
-<div id="announcements">Loading...</div>
-</section>
 
-<section>
-<h3>💬 Private Messages with Admin</h3>
-<div id="messages">Loading...</div>
-<textarea id="messageText" placeholder="Write a private message to admin..."></textarea>
-<button onclick="sendMessage()">Send Message</button>
-</section>
+ <section>
+  <h3>📢 Community Announcements</h3>
+  <div id="announcements">Loading...</div>
+ </section>
+
+ <section>
+  <h3>💬 Private Messages with Admin</h3>
+  <div id="messages">Loading...</div>
+
+  <textarea
+   id="messageText"
+   placeholder="Write a private message to admin...">
+  </textarea>
+
+  <button onclick="sendMessage()">Send Message</button>
+ </section>
+
 </div>
 </main>
 
 <script>
-const SUPABASE_URL='https://qfngiqqcafrzlqcjachy.supabase.co';
+
+// SUPABASE CONNECTION
+// Enter your existing project URL and publishable key here.
+// Never use your service-role or secret key.
+
+const SUPABASE_URL='qfngiqqcafrzlqcjachy';
 const SUPABASE_KEY='sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const db=supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
 
 let user=null;
 let adminId=null;
 
 
+// START MEMBER DASHBOARD
 async function start(){
- const {data:{session}}=await db.auth.getSession();
 
- if(!session){
-  location.href='index.html';
-  return;
+ try{
+
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+
+  if(sessionError)throw sessionError;
+
+  if(!session){
+   location.href='index.html';
+   return;
+  }
+
+  user=session.user;
+
+  const {data:p,error}=await db
+   .from('profiles')
+   .select('role,status')
+   .eq('id',user.id)
+   .single();
+
+  if(error)throw error;
+
+  if(!p || p.role!=='member' || p.status!=='approved'){
+   notice('Your membership is not approved yet.');
+   return;
+  }
+
+  document.getElementById('notice').textContent=
+   'Welcome to LHC CONCEPTS!';
+
+  document.getElementById('app').hidden=false;
+
+  await loadAnnouncements();
+  await loadMessages();
+
+ }catch(error){
+
+  notice('Dashboard error: '+error.message);
+  console.error(error);
+
  }
 
- user=session.user;
-
- const {data:p,error}=await db.from('profiles')
- .select('role,status')
- .eq('id',user.id)
- .single();
-
- if(error){
-  notice('Profile error: '+error.message);
-  return;
- }
-
- if(!p || p.role!=='member' || p.status!=='approved'){
-  notice('Your membership is not approved yet.');
-  return;
- }
-
- document.getElementById('notice').textContent='Welcome to LHC CONCEPTS!';
- document.getElementById('app').hidden=false;
-
- await loadAnnouncements();
- await loadMessages();
 }
 
+
+// SHOW STATUS MESSAGE
 function notice(message){
  document.getElementById('notice').textContent=message;
 }
 
+
+// LOAD ANNOUNCEMENTS AND RECORD VIEWS
 async function loadAnnouncements(){
+
  const box=document.getElementById('announcements');
 
- const {data,error}=await db.from('announcements')
- .select('id,title,content,created_at')
- .eq('is_published',true)
- .order('created_at',{ascending:false});
+ const {data,error}=await db
+  .from('announcements')
+  .select('id,title,content,created_at')
+  .eq('is_published',true)
+  .order('created_at',{ascending:false});
 
  if(error){
-  box.textContent=error.message;
+  box.textContent='Announcement error: '+error.message;
   return;
  }
 
  box.innerHTML='';
 
- if(!data.length){
+ if(!data || !data.length){
   box.textContent='No announcements yet.';
   return;
  }
 
  for(const post of data){
 
-  const {error:viewError}=await db.from('announcement_views')
-  .upsert({
-   announcement_id:post.id,
-   user_id:user.id
-  },{
-   onConflict:'announcement_id,user_id',
-   ignoreDuplicates:true
-  });
+  // Record only one view per member per announcement
+  const {error:viewError}=await db
+   .from('announcement_views')
+   .upsert({
+    announcement_id:post.id,
+    user_id:user.id
+   },{
+    onConflict:'announcement_id,user_id',
+    ignoreDuplicates:true
+   });
 
   if(viewError){
    console.error('View tracking error:',viewError.message);
@@ -139,34 +241,220 @@ async function loadAnnouncements(){
 
   div.append(title,content,time);
 
+  // REACTIONS
   const reactions=document.createElement('div');
 
   for(const [value,label] of [
-   ['like','👍'],['love','❤️'],['fire','🔥'],['clap','👏']
+   ['like','👍'],
+   ['love','❤️'],
+   ['fire','🔥'],
+   ['clap','👏']
   ]){
+
    const btn=document.createElement('button');
    btn.textContent=label;
    btn.onclick=()=>react(post.id,value);
+
    reactions.append(btn);
+
   }
 
   div.append(reactions);
 
-  const {data:counts}=await db.from('reactions')
-  .select('reaction')
-  .eq('announcement_id',post.id);
+  // REACTION COUNTS
+  const {data:counts,error:reactionError}=await db
+   .from('reactions')
+   .select('reaction')
+   .eq('announcement_id',post.id);
+
+  if(reactionError){
+   console.error('Reaction loading error:',reactionError.message);
+  }
 
   const summary=document.createElement('small');
-  const totals={like:0,love:0,fire:0,clap:0};
 
-  (counts||[]).forEach(r=>totals[r.reaction]++);
+  const totals={
+   like:0,
+   love:0,
+   fire:0,
+   clap:0
+  };
 
-  summary.textContent='👍 '+totals.like+'  ❤️ '+totals.love+
-  '  🔥 '+totals.fire+'  👏 '+totals.clap;
+  (counts||[]).forEach(r=>{
+   if(totals[r.reaction]!==undefined){
+    totals[r.reaction]++;
+   }
+  });
+
+  summary.textContent=
+   '👍 '+totals.like+
+   '  ❤️ '+totals.love+
+   '  🔥 '+totals.fire+
+   '  👏 '+totals.clap;
 
   div.append(summary);
   box.append(div);
+
  }
+
 }
+
+
+// SAVE MEMBER REACTION
+async function react(postId,reaction){
+
+ const {error}=await db
+  .from('reactions')
+  .upsert({
+   announcement_id:postId,
+   user_id:user.id,
+   reaction:reaction
+  },{
+   onConflict:'announcement_id,user_id'
+  });
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await loadAnnouncements();
+
+}
+
+
+// FIND ADMIN ACCOUNT
+async function findAdmin(){
+
+ const {data,error}=await db
+  .from('profiles')
+  .select('id')
+  .eq('role','admin')
+  .eq('status','approved')
+  .limit(1);
+
+ if(error)throw error;
+
+ if(!data || !data.length){
+  throw new Error('Admin account not found.');
+ }
+
+ return data[0].id;
+
+}
+
+
+// LOAD PRIVATE MESSAGES
+async function loadMessages(){
+
+ const box=document.getElementById('messages');
+
+ try{
+
+  adminId=await findAdmin();
+
+  const {data,error}=await db
+   .from('private_messages')
+   .select('id,sender_id,recipient_id,message,created_at')
+   .order('created_at',{ascending:true});
+
+  if(error)throw error;
+
+  const own=(data||[]).filter(m=>
+   m.sender_id===user.id ||
+   m.recipient_id===user.id
+  );
+
+  box.innerHTML='';
+
+  if(!own.length){
+   box.textContent='No messages yet. Start a conversation!';
+   return;
+  }
+
+  own.forEach(m=>{
+
+   const div=document.createElement('div');
+   div.className='message';
+
+   const who=document.createElement('strong');
+   who.textContent=m.sender_id===user.id?'You':'Admin';
+
+   const msg=document.createElement('p');
+   msg.textContent=m.message;
+
+   const time=document.createElement('small');
+   time.textContent=new Date(m.created_at).toLocaleString();
+
+   div.append(who,msg,time);
+   box.append(div);
+
+  });
+
+ }catch(error){
+
+  box.textContent='Message error: '+error.message;
+
+ }
+
+}
+
+
+// SEND PRIVATE MESSAGE
+async function sendMessage(){
+
+ const field=document.getElementById('messageText');
+ const message=field.value.trim();
+
+ if(!message)return;
+
+ try{
+
+  if(!adminId){
+   adminId=await findAdmin();
+  }
+
+  const {error}=await db
+   .from('private_messages')
+   .insert({
+    sender_id:user.id,
+    recipient_id:adminId,
+    message:message
+   });
+
+  if(error)throw error;
+
+  field.value='';
+
+  await loadMessages();
+
+  alert('Private message sent!');
+
+ }catch(error){
+
+  alert(error.message);
+
+ }
+
+}
+
+
+// LOGOUT
+async function logout(){
+
+ await db.auth.signOut();
+ location.href='index.html';
+
+}
+
+
+// START THE APPLICATION
+start();
+
+</script>
+
+</body>
+</html>
+
 
 
