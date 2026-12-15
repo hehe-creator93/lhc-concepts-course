@@ -78,11 +78,25 @@ async function start() {
     .eq('id',currentUser.id)
     .single();
 
-  if (error || !profile || profile.role !== 'admin' || profile.status !== 'approved') {
-    document.getElementById('notice').textContent =
-      'Access denied. Admin account required.';
-    return;
-  }
+  if (error) {
+  document.getElementById('notice').textContent =
+    'Profile error: ' + error.message;
+  return;
+}
+
+if (!profile) {
+  document.getElementById('notice').textContent =
+    'Admin profile not found. Logged in: ' + currentUser.email;
+  return;
+}
+
+if (profile.role !== 'admin' || profile.status !== 'approved') {
+  document.getElementById('notice').textContent =
+    'Wrong permissions. Role: ' + profile.role +
+    ' | Status: ' + profile.status +
+    ' | Email: ' + currentUser.email;
+  return;
+}
 
   document.getElementById('notice').textContent = 'Admin access verified.';
   document.getElementById('dashboard').hidden = false;
