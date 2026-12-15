@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LHC Concepts | Member Area</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#eee;font-family:Arial,sans-serif}
+header{padding:20px;background:#111;border-bottom:1px solid #c6a34c;display:flex;justify-content:space-between;align-items:center}
+h2,h3{color:#d6b45d}
+button{background:#c6a34c;color:#080808;border:0;padding:10px 14px;border-radius:5px;cursor:pointer;margin:4px;font-weight:bold}
+input,textarea{width:100%;padding:12px;background:#171717;color:white;border:1px solid #555;border-radius:5px;margin:8px 0}
+main{max-width:850px;margin:auto;padding:20px}
+section{background:#121212;border:1px solid #383024;border-radius:9px;padding:18px;margin:20px 0}
+.post,.message{padding:14px;border-bottom:1px solid #383024;overflow-wrap:anywhere}
+small{color:#999}
+#notice{color:#d6b45d;padding:12px}
+</style>
+</head>
+<body>
+<header>
+<h2>♛ LHC CONCEPTS</h2>
+<button onclick="logout()">Logout</button>
+</header>
+
+<main>
+<h2>Member Dashboard</h2>
+<div id="notice">Checking membership...</div>
+
+<div id="app" hidden>
+<section>
+<h3>📢 Community Announcements</h3>
+<div id="announcements">Loading...</div>
+</section>
+
+<section>
+<h3>💬 Private Messages with Admin</h3>
+<div id="messages">Loading...</div>
+<textarea id="messageText" placeholder="Write a private message to admin..."></textarea>
+<button onclick="sendMessage()">Send Message</button>
+</section>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL='https://qfngiqqcafrzlqcjachy.supabase.co';
+const SUPABASE_KEY='PASTE_YOUR_PUBLISHABLE_KEY_HERE';
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let user=null;
+let adminId=null;
+
+async function start(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){location.href='index.html';return}
+ user=session.user;
+
+ const {data:p,error}=await db.from('profiles')
+ .select('role,status').eq('id',user.id).single();
+
+ if(error){notice('Profile error: '+error.message);return}
+ if(!p || p.role!=='member' || p.status!=='approved'){
+ notice('Your membership is not approved yet.');return;
+ }
+
+ document.getElementById('notice').textContent='Welcome to LHC CONCEPTS!';
+ document.getElementById('app').hidden=false;
+ await loadAnnouncements();
+ await loadMessages();
+}
+
+function notice(message){
+ document.getElementById('notice').textContent=message;
+}
+
+async function loadAnnouncements(){
+ const box=document.getElementById('announcements');
+ const {data,error}=await db.from('announcements')
+ .select('id,title,content,created_at')
+ .eq('is_published',true).order('created_at',{ascending:false});
+
+ if(error){box.textContent=error.message;return}
+ box.innerHTML='';
+
+ if(!data.length){box.textContent='No announcements yet.';return}
+
+ for(const post of data){
+ const div=document.createElement('div');
+ div.className='post';
+ const title=document.createElement('h3');
+ title.textContent=post.title;
+ const content=document.createElement('p');
+ content.textContent=post.content;
+ const time=document.createElement('small');
+ time.textContent=new Date(post.created_at).toLocaleString();
+ div.append(title,content,time);
+
+ const reactions=document.createElement('div');
+ for(const [value,label] of [['like','👍'],['love','❤️'],['fire','🔥'],['clap','👏']]){
+ const btn=document.createElement('button');
+ btn.textContent=label;
+ btn.onclick=()=>react(post.id,value);
+ reactions.append(btn);
+ }
+ div.append(reactions);
+
+ const {data:counts}=await db.from('reactions')
+ .select('reaction').eq('announcement_id',post.id);
+
+ const summary=document.createElement('small');
+ const totals={like:0,love:0,fire:0,clap:0};
+ (counts||[]).forEach(r=>totals[r.reaction]++);
+ summary.textContent='👍 '+totals.like+'  ❤️ '+totals.love+
+ '  🔥 '+totals.fire+'  👏 '+totals.clap;
+ div.append(summary);
+ box.append(div);
+ }
+}
+
+async function react(postId,reaction){
+ const {error}=await db.from('reactions').upsert({
+ announcement_id:postId,user_id:user.id,reaction
+ },{onConflict:'announcement_id,user_id'});
+
+ if(error){alert(error.message);return}
+ await loadAnnouncements();
+}
+
+async function findAdmin(){
+ const {data,error}=await db.from('profiles')
+ .select('id').eq('role','admin').eq('status','approved').limit(1);
+
+ if(error || !data || !data.length){
+ throw new Error('Admin account not found.');
+ }
+ return data[0].id;
+}
+
+async function loadMessages(){
+ const box=document.getElementById('messages');
+ try{
+ adminId=await findAdmin();
+ const {data,error}=await db.from('private_messages')
+ .select('id,sender_id,recipient_id,message,created_at')
+ .order('created_at',{ascending:true});
+
+ if(error)throw error;
+ const own=(data||[]).filter(m=>
+ m.sender_id===user.id || m.recipient_id===user.id);
+
+ box.innerHTML='';
+ if(!own.length){box.textContent='No messages yet. Start a conversation!';return}
+
+ own.forEach(m=>{
+ const div=document.createElement('div');
+ div.className='message';
+ const who=document.createElement('strong');
+ who.textContent=m.sender_id===user.id?'You':'Admin';
+ const msg=document.createElement('p');
+ msg.textContent=m.message;
+ const time=document.createElement('small');
+ time.textContent=new Date(m.created_at).toLocaleString();
+ div.append(who,msg,time);
+ box.append(div);
+ });
+ }catch(e){box.textContent=e.message}
+}
+
+async function sendMessage(){
+ const field=document.getElementById('messageText');
+ const message=field.value.trim();
+ if(!message)return;
+
+ try{
+ if(!adminId)adminId=await findAdmin();
+ const {error}=await db.from('private_messages').insert({
+ sender_id:user.id,recipient_id:adminId,message
+ });
+ if(error)throw error;
+ field.value='';
+ await loadMessages();
+ alert('Private message sent!');
+ }catch(e){alert(e.message)}
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.href='index.html';
+}
+
+start();
+</script>
+</body>
+</html>
