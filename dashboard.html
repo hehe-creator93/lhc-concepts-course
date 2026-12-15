@@ -44,6 +44,8 @@ small{color:#aaa}
 <h2>Publish Announcement</h2>
 <input id="announcementTitle" placeholder="Announcement title">
 <textarea id="announcementContent" rows="4" placeholder="Write your announcement..."></textarea>
+  <label>Schedule Publication (optional)</label>
+<input type="datetime-local" id="announcementSchedule">
   <label>Upload Image or File</label>
 <input   type="file"   id="announcementFile"   accept="image/*,.pdf,.doc,.docx,.txt,.zip"   multiple >
   <div id="filePermissions"></div>
@@ -400,12 +402,15 @@ async function publishAnnouncement() {
 
   const {data:post, error:postError} = await db
     .from('announcements')
-    .insert({
-      title,
-      content,
-      author_id: currentUser.id,
-      is_published: true
-    })
+   .insert({
+  title,
+  content,
+  author_id: currentUser.id,
+  is_published: !document.getElementById('announcementSchedule').value,
+  scheduled_at: document.getElementById('announcementSchedule').value
+    ? new Date(document.getElementById('announcementSchedule').value).toISOString()
+    : null
+})
     .select('id')
     .single();
 
