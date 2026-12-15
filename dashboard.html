@@ -227,7 +227,7 @@ document.getElementById('announcementFile').addEventListener('change', function(
 
   const { data: posts, error } = await db
     .from('announcements')
-    .select('id,title,file_path')
+    .select('id,title,content,file_path')
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -242,7 +242,39 @@ document.getElementById('announcementFile').addEventListener('change', function(
     const heading = document.createElement('h3');
     heading.textContent = post.title;
     section.appendChild(heading);
-   
+   const editButton = document.createElement('button');
+editButton.textContent = 'Edit Announcement';
+
+editButton.onclick = async () => {
+  const newTitle = prompt('Edit announcement title:', post.title);
+  if (newTitle === null) return;
+
+  const newContent = prompt('Edit announcement content:', post.content);
+  if (newContent === null) return;
+
+  if (!newTitle.trim() || !newContent.trim()) {
+    alert('Title and content cannot be empty.');
+    return;
+  }
+
+  const { error } = await db
+    .from('announcements')
+    .update({
+      title: newTitle.trim(),
+      content: newContent.trim()
+    })
+    .eq('id', post.id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert('Announcement updated successfully!');
+  await loadManageAttachments();
+};
+
+section.appendChild(editButton);
 
     const { data: files, error: fileError } = await db
       .from('announcement_attachments')
