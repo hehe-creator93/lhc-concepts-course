@@ -45,7 +45,8 @@ small{color:#aaa}
 <input id="announcementTitle" placeholder="Announcement title">
 <textarea id="announcementContent" rows="4" placeholder="Write your announcement..."></textarea>
   <label>Upload Image or File</label>
-<input type="file" id="announcementFile" accept="image/*,.pdf,.doc,.docx,.txt,.zip">
+<input   type="file"   id="announcementFile"   accept="image/*,.pdf,.doc,.docx,.txt,.zip"   multiple >
+  <div id="filePermissions"></div>
 <button onclick="publishAnnouncement()">Publish Announcement</button>
 <div id="announcementResult"></div>
 </section>
@@ -185,12 +186,40 @@ async function changeStatus(id,status) {
   await loadMembers();
 }
 
+document.getElementById('announcementFile').addEventListener('change', function() {
+  const box = document.getElementById('filePermissions');
+  box.innerHTML = '';
 
+  Array.from(this.files).forEach((file, index) => {
+    const row = document.createElement('div');
+
+    const name = document.createElement('p');
+    name.textContent = file.name;
+
+    const select = document.createElement('select');
+    select.id = 'filePermission_' + index;
+
+    [
+      ['view_only', 'View Only'],
+      ['download_only', 'Download Only'],
+      ['view_and_download', 'View & Download']
+    ].forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      select.appendChild(option);
+    });
+
+    row.append(name, select);
+    box.appendChild(row);
+  });
+});
+  
 async function publishAnnouncement() {
   const title = document.getElementById('announcementTitle').value.trim();
   const content = document.getElementById('announcementContent').value.trim();
   const fileInput = document.getElementById('announcementFile');
-  const file = fileInput.files[0];
+  const files = Array.from(fileInput.files);
   const result = document.getElementById('announcementResult');
 
   if (!title || !content) {
@@ -200,38 +229,63 @@ async function publishAnnouncement() {
 
   result.textContent = 'Publishing...';
 
-  let filePath = null;
+  const {data:post, error:postError} = await db
+    .from('announcements')
+    .insert({
+      title,
+      content,
+      author_id: currentUser.id,
+      is_published: true
+    })
+    .select('id')
+    .single();
 
-  if (file) {
+  if (postError) {
+    result.textContent = postError.message;
+    return;
+  }
+
+  const uploadedPaths = [];
+  const attachments = [];
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    filePath = `${currentUser.id}/${Date.now()}_${safeName}`;
+    const filePath = `${currentUser.id}/${Date.now()}_${i}_${safeName}`;
 
-    const { error: uploadError } = await db.storage
+    const {error:uploadError} = await db.storage
       .from('announcement-files')
       .upload(filePath, file);
 
     if (uploadError) {
+      await db.storage.from('announcement-files').remove(uploadedPaths);
+      await db.from('announcements').delete().eq('id', post.id);
       result.textContent = uploadError.message;
       return;
     }
+
+    uploadedPaths.push(filePath);
+
+    attachments.push({
+      announcement_id: post.id,
+      file_path: filePath,
+      file_name: file.name,
+      file_type: file.type || null,
+      access_mode: document.getElementById('filePermission_' + i).value
+    });
   }
 
-  const { error } = await db.from('announcements').insert({
-    title,
-    content,
-    author_id: currentUser.id,
-    is_published: true,
-    file_path: filePath,
-    file_name: file ? file.name : null,
-    file_type: file ? file.type : null
-  });
+  if (attachments.length) {
+    const {error:attachmentError} = await db
+      .from('announcement_attachments')
+      .insert(attachments);
 
-  if (error) {
-    if (filePath) {
-      await db.storage.from('announcement-files').remove([filePath]);
+    if (attachmentError) {
+      await db.storage.from('announcement-files').remove(uploadedPaths);
+      await db.from('announcements').delete().eq('id', post.id);
+      result.textContent = attachmentError.message;
+      return;
     }
-    result.textContent = error.message;
-    return;
   }
 
   result.textContent = 'Announcement published successfully!';
@@ -239,6 +293,7 @@ async function publishAnnouncement() {
   document.getElementById('announcementTitle').value = '';
   document.getElementById('announcementContent').value = '';
   fileInput.value = '';
+  document.getElementById('filePermissions').innerHTML = '';
 }
 
   async function loadAnnouncementViews(){
