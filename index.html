@@ -86,82 +86,81 @@ import { createClient } from
 const SUPABASE_URL = 'https://qfngiqqcafrzlqcjachy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const status = document.getElementById('status');
 
-window.showTab = function(tab){
- 
+window.showTab = function(tab) {
+  document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('signupForm').classList.toggle('hidden', tab !== 'signup');
+  document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+  document.getElementById('signupTab').classList.toggle('active', tab === 'signup');
+  status.textContent = '';
+};
+
 document.getElementById('loginForm').addEventListener('submit', async e => {
- e.preventDefault();
- status.textContent = 'Signing in...';
+  e.preventDefault();
+  status.textContent = 'Signing in...';
 
- const {data,error} = await supabase.auth.signInWithPassword({
-  email: document.getElementById('loginEmail').value,
-  password: document.getElementById('loginPassword').value
- });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: document.getElementById('loginEmail').value,
+    password: document.getElementById('loginPassword').value
+  });
 
- if(error){
-  status.textContent = error.message;
-  return;
- }
+  if (error) {
+    status.textContent = error.message;
+    return;
+  }
 
- const user = data.user;
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role,status')
+    .eq('id', data.user.id)
+    .single();
 
- const {data:profile,error:profileError} = await supabase
-  .from('profiles')
-  .select('role,status')
-  .eq('id',user.id)
-  .single();
+  if (profileError || !profile) {
+    status.textContent = 'Unable to load your account profile: ' + (profileError?.message || '');
+    return;
+  }
 
- if(profileError || !profile){
-  status.textContent = 'Unable to load your account profile.';
-  return;
- }
+  if (profile.status !== 'approved') {
+    status.textContent = profile.status === 'suspended'
+      ? 'Your account has been suspended. Contact admin.'
+      : 'Your account is pending admin approval.';
+    return;
+  }
 
- if(profile.status === 'suspended'){
-  status.textContent = 'Your account has been suspended. Contact admin.';
-  return;
- }
-
- if(profile.status !== 'approved'){
-  status.textContent = 'Your account is pending admin approval.';
-  return;
- }
-
- if(profile.role === 'admin'){
-  window.location.href = 'dashboard.html';
- } 
- else if(profile.role === 'member'){
-  window.location.href = 'member.html';
- } 
- else {
-  status.textContent = 'Invalid account role. Contact admin.';
- }
+  if (profile.role === 'admin') {
+    window.location.href = 'dashboard.html';
+  } else if (profile.role === 'member') {
+    window.location.href = 'member.html';
+  } else {
+    status.textContent = 'Invalid account role. Contact admin.';
+  }
 });
 
-document.getElementById('signupForm').addEventListener('submit',async e=>{
- e.preventDefault();
- status.textContent='Submitting membership request...';
+document.getElementById('signupForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  status.textContent = 'Submitting membership request...';
 
- const {data,error}=await supabase.auth.signUp({
-  email:document.getElementById('signupEmail').value,
-  password:document.getElementById('signupPassword').value,
-  options:{
-   data:{
-    display_name:document.getElementById('name').value.trim()
-   }
+  const { data, error } = await supabase.auth.signUp({
+    email: document.getElementById('signupEmail').value,
+    password: document.getElementById('signupPassword').value,
+    options: {
+      data: {
+        display_name: document.getElementById('name').value.trim()
+      }
+    }
+  });
+
+  if (error) {
+    status.textContent = error.message;
+    return;
   }
- });
 
- if(error){
-  status.textContent=error.message;
-  return;
- }
-
- status.textContent=data.session
- ? 'Registration received. Your membership is awaiting admin approval.'
- : 'Registration received. Check your email to confirm your account. Your membership will need admin approval.';
+  status.textContent = data.session
+    ? 'Registration received. Awaiting admin approval.'
+    : 'Registration received. Check your email to confirm your account.';
 });
 </script>
 </body>
