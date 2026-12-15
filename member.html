@@ -194,7 +194,7 @@ async function loadAnnouncements(){
 
  const {data,error}=await db
   .from('announcements')
-  .select('id,title,content,created_at,file_path,file_name,file_type')
+  .select('id,title,content,created_at')
   .eq('is_published',true)
   .order('created_at',{ascending:false});
 
@@ -239,7 +239,82 @@ async function loadAnnouncements(){
   const time=document.createElement('small');
   time.textContent=new Date(post.created_at).toLocaleString();
 
-  div.append(title,content);  if(post.file_path){   const {data:fileData,error:fileError}=await db.storage   .from('announcement-files')   .createSignedUrl(post.file_path,3600);   if(fileError){   const errorText=document.createElement('p');   errorText.textContent='Attachment unavailable: '+fileError.message;   div.append(errorText);  }else{   if(post.file_type && post.file_type.startsWith('image/')){    const img=document.createElement('img');    img.src=fileData.signedUrl;    img.alt=post.file_name || 'Announcement image';    img.style.maxWidth='100%';    img.style.borderRadius='10px';    img.style.marginTop='10px';    div.append(img);   }    const link=document.createElement('a');   link.href=fileData.signedUrl;   link.target='_blank';   link.rel='noopener noreferrer';   link.textContent='Download: '+(post.file_name || 'Announcement attachment');   div.append(link);  } }  div.append(time);
+  
+div.append(title,content);
+
+// LOAD MULTIPLE ATTACHMENTS
+const {data:attachments,error:attachmentError}=await db
+  .from('announcement_attachments')
+  .select('file_path,file_name,file_type,access_mode')
+  .eq('announcement_id',post.id);
+
+if(attachmentError){
+  const errorText=document.createElement('p');
+  errorText.textContent='Attachment error: '+attachmentError.message;
+  div.append(errorText);
+}
+
+for(const attachment of (attachments || [])){
+
+  const {data:fileData,error:fileError}=await db.storage
+    .from('announcement-files')
+    .createSignedUrl(attachment.file_path,3600);
+
+  if(fileError){
+    const errorText=document.createElement('p');
+    errorText.textContent=attachment.file_name+': File unavailable';
+    div.append(errorText);
+    continue;
+  }
+
+  const fileBox=document.createElement('div');
+  fileBox.style.margin='12px 0';
+
+  const name=document.createElement('p');
+  name.textContent=attachment.file_name;
+  fileBox.append(name);
+
+  const isImage=attachment.file_type?.startsWith('image/');
+  const isPDF=attachment.file_type==='application/pdf';
+  const mode=attachment.access_mode;
+
+  // VIEW ONLY OR VIEW AND DOWNLOAD
+  if(mode==='view_only' || mode==='view_and_download'){
+
+    if(isImage){
+      const img=document.createElement('img');
+      img.src=fileData.signedUrl;
+      img.alt=attachment.file_name;
+      img.style.maxWidth='100%';
+      img.style.borderRadius='10px';
+      fileBox.append(img);
+    }else if(isPDF){
+      const preview=document.createElement('iframe');
+      preview.src=fileData.signedUrl;
+      preview.style.width='100%';
+      preview.style.height='450px';
+      fileBox.append(preview);
+    }else{
+      const note=document.createElement('p');
+      note.textContent='Preview is not supported for this file type.';
+      fileBox.append(note);
+    }
+  }
+
+  // DOWNLOAD ONLY OR VIEW AND DOWNLOAD
+  if(mode==='download_only' || mode==='view_and_download'){
+    const link=document.createElement('a');
+    link.href=fileData.signedUrl;
+    link.download=attachment.file_name;
+    link.textContent='Download: '+attachment.file_name;
+    fileBox.append(link);
+  }
+
+  div.append(fileBox);
+}
+
+div.append(time);
+
 
   // REACTIONS
   const reactions=document.createElement('div');
