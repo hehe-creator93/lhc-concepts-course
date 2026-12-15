@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LHC Concepts | Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#eee;font-family:Arial,sans-serif}
+header{padding:22px;background:#111;border-bottom:1px solid #b99543;display:flex;justify-content:space-between;align-items:center}
+h1,h2{color:#d6b45d}
+header h2{margin:0}
+button{background:#c6a34c;color:#080808;border:0;padding:10px 14px;border-radius:5px;cursor:pointer;font-weight:bold;margin:3px}
+button:hover{background:#e5c875}
+input,textarea{width:100%;padding:12px;margin:8px 0;background:#171717;color:white;border:1px solid #555;border-radius:5px}
+main{max-width:1100px;margin:auto;padding:20px}
+section{background:#121212;border:1px solid #383024;border-radius:9px;padding:18px;margin:20px 0}
+.item{padding:14px;border-bottom:1px solid #383024;overflow-wrap:anywhere}
+small{color:#aaa}
+.status{color:#d6b45d}
+.danger{background:#9b3434;color:white}
+#notice{color:#e5c875;padding:10px}
+</style>
+</head>
+<body>
+<header>
+<h2>♛ LHC CONCEPTS</h2>
+<button onclick="logout()">Logout</button>
+</header>
+
+<main>
+<h1>Admin Dashboard</h1>
+<div id="notice">Checking admin access...</div>
+
+<div id="dashboard" hidden>
+<section>
+<h2>Member Management</h2>
+<div id="members">Loading members...</div>
+</section>
+
+<section>
+<h2>Publish Announcement</h2>
+<input id="announcementTitle" placeholder="Announcement title">
+<textarea id="announcementContent" rows="4" placeholder="Write your announcement..."></textarea>
+<button onclick="publishAnnouncement()">Publish Announcement</button>
+<div id="announcementResult"></div>
+</section>
+
+<section>
+<h2>Private Messages</h2>
+<div id="messages">Loading messages...</div>
+</section>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL = 'https://qfngiqqcafrzlqcjachy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+
+async function start() {
+  const {data:{session}} = await db.auth.getSession();
+
+  if (!session) {
+    location.href = 'index.html';
+    return;
+  }
+
+  currentUser = session.user;
+
+  const {data:profile,error} = await db
+    .from('profiles')
+    .select('role,status')
+    .eq('id',currentUser.id)
+    .single();
+
+  if (error || !profile || profile.role !== 'admin' || profile.status !== 'approved') {
+    document.getElementById('notice').textContent =
+      'Access denied. Admin account required.';
+    return;
+  }
+
+  document.getElementById('notice').textContent = 'Admin access verified.';
+  document.getElementById('dashboard').hidden = false;
+
+  await loadMembers();
+  await loadMessages();
+}
+
+async function loadMembers() {
+  const box = document.getElementById('members');
+  const {data,error} = await db
+    .from('profiles')
+    .select('id,display_name,role,status,created_at')
+    .order('created_at',{ascending:false});
+
+  if(error) {
+    box.textContent = error.message;
+    return;
+  }
+
+  box.innerHTML = '';
+
+  data.filter(p => p.id !== currentUser.id).forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'item';
+
+    const name = document.createElement('strong');
+    name.textContent = p.display_name || 'Member';
+
+    const details = document.createElement('p');
+    details.className = 'status';
+    details.textContent = p.role + ' | ' + p.status;
+
+    div.append(name,details);
+
+    if(p.role === 'member') {
+      if(p.status !== 'approved') {
+        const approve = document.createElement('button');
+        approve.textContent = 'Approve';
+        approve.onclick = () => changeStatus(p.id,'approved');
+        div.append(approve);
+      }
+
+      if(p.status !== 'suspended') {
+        const suspend = document.createElement('button');
+        suspend.textContent = 'Suspend';
+        suspend.className = 'danger';
+        suspend.onclick = () => changeStatus(p.id,'suspended');
+        div.append(suspend);
+      }
+
+      if(p.status !== 'pending') {
+        const pending = document.createElement('button');
+        pending.textContent = 'Set Pending';
+        pending.onclick = () => changeStatus(p.id,'pending');
+        div.append(pending);
+      }
+    }
+
+    box.append(div);
+  });
+}
+
+async function changeStatus(id,status) {
+  if(!confirm('Change this member status to ' + status + '?')) return;
+
+  const {error} = await db
+    .from('profiles')
+    .update({status})
+    .eq('id',id)
+    .eq('role','member');
+
+  if(error) {
+    alert(error.message);
+    return;
+  }
+
+  alert('Member status updated.');
+  await loadMembers();
+}
+
+async function publishAnnouncement() {
+  const title = document.getElementById('announcementTitle').value.trim();
+  const content = document.getElementById('announcementContent').value.trim();
+  const result = document.getElementById('announcementResult');
+
+  if(!title || !content) {
+    result.textContent = 'Enter a title and announcement.';
+    return;
+  }
+
+  const {error} = await db.from('announcements').insert({
+    title,
+    content,
+    author_id:currentUser.id,
+    is_published:true
+  });
+
+  if(error) {
+    result.textContent = error.message;
+    return;
+  }
+
+  result.textContent = 'Announcement published successfully!';
+  document.getElementById('announcementTitle').value = '';
+  document.getElementById('announcementContent').value = '';
+}
+
+async function loadMessages() {
+  const box = document.getElementById('messages');
+
+  const {data,error} = await db
+    .from('private_messages')
+    .select('id,sender_id,recipient_id,message,created_at')
+    .eq('recipient_id',currentUser.id)
+    .order('created_at',{ascending:false});
+
+  if(error) {
+    box.textContent = error.message;
+    return;
+  }
+
+  box.innerHTML = '';
+
+  if(!data.length) {
+    box.textContent = 'No messages yet.';
+    return;
+  }
+
+  for(const msg of data) {
+    const {data:sender} = await db
+      .from('profiles')
+      .select('display_name')
+      .eq('id',msg.sender_id)
+      .maybeSingle();
+
+    const div = document.createElement('div');
+    div.className = 'item';
+
+    const heading = document.createElement('strong');
+    heading.textContent = 'From: ' + (sender?.display_name || 'Member');
+
+    const content = document.createElement('p');
+    content.textContent = msg.message;
+
+    const time = document.createElement('small');
+    time.textContent = new Date(msg.created_at).toLocaleString();
+
+    const reply = document.createElement('textarea');
+    reply.placeholder = 'Write your private reply...';
+
+    const send = document.createElement('button');
+    send.textContent = 'Send Reply';
+    send.onclick = () => sendReply(msg.sender_id,reply.value);
+
+    div.append(heading,content,time,reply,send);
+    box.append(div);
+  }
+}
+
+async function sendReply(memberId,message) {
+  message = message.trim();
+  if(!message) {
+    alert('Write a reply first.');
+    return;
+  }
+
+  const {error} = await db.from('private_messages').insert({
+    sender_id:currentUser.id,
+    recipient_id:memberId,
+    message
+  });
+
+  if(error) {
+    alert(error.message);
+    return;
+  }
+
+  alert('Private reply sent!');
+  await loadMessages();
+}
+
+async function logout() {
+  await db.auth.signOut();
+  location.href = 'index.html';
+}
+
+start();
+</script>
+</body>
+</html>
