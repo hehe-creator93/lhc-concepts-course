@@ -227,7 +227,7 @@ document.getElementById('announcementFile').addEventListener('change', function(
 
   const { data: posts, error } = await db
     .from('announcements')
-    .select('id,title')
+    .select('id,title,file_path')
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -242,6 +242,7 @@ document.getElementById('announcementFile').addEventListener('change', function(
     const heading = document.createElement('h3');
     heading.textContent = post.title;
     section.appendChild(heading);
+   
 
     const { data: files, error: fileError } = await db
       .from('announcement_attachments')
@@ -253,6 +254,47 @@ document.getElementById('announcementFile').addEventListener('change', function(
       box.appendChild(section);
       continue;
     }
+    const deletePostButton = document.createElement('button');
+deletePostButton.textContent = 'Delete Entire Announcement';
+
+deletePostButton.onclick = async () => {
+  if (!confirm('Delete this announcement and all its attachments?')) return;
+
+  deletePostButton.disabled = true;
+
+  const paths = (files || []).map(file => file.file_path);
+  if (post.file_path) paths.push(post.file_path);
+
+  const uniquePaths = [...new Set(paths)];
+
+  if (uniquePaths.length) {
+    const { error } = await db.storage
+      .from('announcement-files')
+      .remove(uniquePaths);
+
+    if (error) {
+      alert(error.message);
+      deletePostButton.disabled = false;
+      return;
+    }
+  }
+
+  const { error } = await db
+    .from('announcements')
+    .delete()
+    .eq('id', post.id);
+
+  if (error) {
+    alert(error.message);
+    deletePostButton.disabled = false;
+    return;
+  }
+
+  alert('Announcement deleted successfully!');
+  await loadManageAttachments();
+};
+
+section.appendChild(deletePostButton);
 
     if (!files || files.length === 0) {
       const empty = document.createElement('p');
