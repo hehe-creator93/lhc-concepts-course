@@ -407,8 +407,10 @@ async function publishAnnouncement() {
   content,
   author_id: currentUser.id,
   is_published: !document.getElementById('announcementSchedule').value,
-  scheduled_at: document.getElementById('announcementSchedule').value
-    ? new Date(document.getElementById('announcementSchedule').value).toISOString()
+ scheduled_at: document.getElementById('announcementSchedule').value
+    ? new Date(
+        document.getElementById('announcementSchedule').value
+      ).toISOString()
     : null
 })
     .select('id')
