@@ -237,7 +237,7 @@ async function loadAnnouncements(){
   content.textContent=post.content;
 
   const time=document.createElement('small');
-  time.textContent = new Date(post.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
+  if (post.published_at) {   time.textContent = 'Published on: ' +     new Date(post.published_at).toLocaleString('en-IN', {       timeZone: 'Asia/Kolkata',       hour12: true     }); } else {   time.textContent = 'Published on: ' +     new Date(post.created_at).toLocaleString('en-IN', {       timeZone: 'Asia/Kolkata',       hour12: true     }); }  if (post.scheduled_at) {   const scheduled = document.createElement('p');   scheduled.textContent = 'Scheduled for: ' +     new Date(post.scheduled_at).toLocaleString('en-IN', {       timeZone: 'Asia/Kolkata',       hour12: true     });   div.appendChild(scheduled); }
 
   
 div.append(title,content);
