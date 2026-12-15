@@ -411,7 +411,11 @@ async function publishAnnouncement() {
     ? new Date(
         document.getElementById('announcementSchedule').value
       ).toISOString()
-    : null
+    : null,
+
+published_at: document.getElementById('announcementSchedule').value
+    ? null
+    : new Date().toISOString()
 })
     .select('id')
     .single();
