@@ -107,6 +107,7 @@ if (profile.role !== 'admin' || profile.status !== 'approved') {
 
   await loadMembers();
   await loadMessages();
+  await loadAnnouncementViews();
 }
 
 async function loadMembers() {
@@ -207,6 +208,76 @@ async function publishAnnouncement() {
   result.textContent = 'Announcement published successfully!';
   document.getElementById('announcementTitle').value = '';
   document.getElementById('announcementContent').value = '';
+}
+  async function loadAnnouncementViews(){
+  const box = document.getElementById('announcementViews');
+  box.textContent = 'Loading announcement views...';
+
+  const {data:posts,error:postError} = await db
+    .from('announcements')
+    .select('id,title,created_at')
+    .eq('is_published',true)
+    .order('created_at',{ascending:false});
+
+  if(postError){
+    box.textContent = postError.message;
+    return;
+  }
+
+  const {data:members,error:memberError} = await db
+    .from('profiles')
+    .select('id,display_name')
+    .eq('role','member')
+    .eq('status','approved');
+
+  if(memberError){
+    box.textContent = memberError.message;
+    return;
+  }
+
+  box.innerHTML = '';
+
+  if(!posts || posts.length === 0){
+    box.textContent = 'No published announcements yet.';
+    return;
+  }
+
+  for(const post of posts){
+    const {data:views,error:viewError} = await db
+      .from('announcement_views')
+      .select('user_id,viewed_at')
+      .eq('announcement_id',post.id);
+
+    if(viewError){
+      box.textContent = viewError.message;
+      return;
+    }
+
+    const viewedIds = new Set((views || []).map(v => v.user_id));
+    const viewedMembers = members.filter(m => viewedIds.has(m.id));
+    const notViewedMembers = members.filter(m => !viewedIds.has(m.id));
+
+    const section = document.createElement('div');
+    const heading = document.createElement('h3');
+    heading.textContent = post.title;
+
+    const count = document.createElement('p');
+    count.textContent = `Total views: ${viewedMembers.length} / ${members.length}`;
+
+    const viewed = document.createElement('p');
+    viewed.textContent = 'Viewed by: ' +
+      (viewedMembers.map(m => m.display_name || 'Member').join(', ') || 'Nobody yet');
+
+    const notViewed = document.createElement('p');
+    notViewed.textContent = 'Not viewed by: ' +
+      (notViewedMembers.map(m => m.display_name || 'Member').join(', ') || 'Everyone viewed');
+
+    section.append(heading,count,viewed,notViewed);
+    section.style.borderBottom = '1px solid #444';
+    section.style.padding = '12px 0';
+
+    box.appendChild(section);
+  }
 }
 
 async function loadMessages() {
