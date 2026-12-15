@@ -237,7 +237,7 @@ async function loadAnnouncements(){
   content.textContent=post.content;
 
   const time=document.createElement('small');
-  time.textContent=new Date(post.created_at).toLocaleString();
+  time.textContent = new Date(post.created_at).toLocaleString('en-IN', {   timeZone: 'Asia/Kolkata',   hour12: true });
 
   
 div.append(title,content);
