@@ -763,9 +763,12 @@ async function sendReply(memberId,message) {
   alert('Private reply sent!');
   await loadMessages();
 }
-async function sendAdminChatReply() {
+  async function sendAdminChatReply() {
   const message = document.getElementById('adminReplyText').value;
   const memberId = window.selectedChatMember;
+    console.log('Authenticated user:', (await db.auth.getUser()).data.user?.id);
+console.log('Current admin ID:', currentUser.id);
+console.log('Recipient ID:', memberId);
 
   if (!memberId) return;
 
