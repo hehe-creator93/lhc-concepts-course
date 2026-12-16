@@ -528,11 +528,24 @@ async function loadMessages(){
 
   const {data,error}=await db
    .from('private_messages')
-   .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name')
+   .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
    .order('created_at',{ascending:true});
 
   if(error)throw error;
+// MARK ADMIN MESSAGES AS READ
+const { error: readError } = await db
+  .from('private_messages')
+  .update({
+    delivered_at: new Date().toISOString(),
+    read_at: new Date().toISOString()
+  })
+  .eq('sender_id', adminId)
+  .eq('recipient_id', user.id)
+  .is('read_at', null);
 
+if (readError) {
+  console.error('Read status error:', readError.message);
+}
   const own=(data||[]).filter(m=>
    m.sender_id===user.id ||
    m.recipient_id===user.id
@@ -606,7 +619,23 @@ if (m.media_path) {
     bubble.appendChild(media);
   }
 }
+if (isOwn) {
+  const ticks = document.createElement('span');
 
+  if (m.read_at) {
+    ticks.textContent = ' ✓✓';
+    ticks.style.color = '#34B7F1';
+  } else if (m.delivered_at) {
+    ticks.textContent = ' ✓✓';
+    ticks.style.color = '#999';
+  } else {
+    ticks.textContent = ' ✓';
+    ticks.style.color = '#999';
+  }
+
+  ticks.style.marginLeft = '6px';
+  bubble.appendChild(ticks);
+}
 const time = document.createElement('small');
 time.textContent = new Date(m.created_at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata',
