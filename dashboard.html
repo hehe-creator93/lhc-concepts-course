@@ -730,16 +730,7 @@ console.log('Selected member ID:', memberId);
   }
 
   box.scrollTop = box.scrollHeight;
-    clearInterval(window.adminChatRefresh);
-
-window.adminChatRefresh = setInterval(() => {
-  if (document.getElementById('adminChatPanel').style.display === 'block') {
-    openAdminChat(
-      window.selectedChatMember,
-      document.getElementById('adminChatName').textContent
-    );
-  }
-}, 5000);
+   
 }
   
 async function sendReply(memberId,message) {
