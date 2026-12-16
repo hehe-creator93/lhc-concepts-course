@@ -194,6 +194,7 @@ const SUPABASE_URL='https://qfngiqqcafrzlqcjachy.supabase.co';
 const SUPABASE_KEY='sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
 
 const db = supabase.createClient(
+ window.db = db;
  SUPABASE_URL,
  SUPABASE_KEY,
  {
