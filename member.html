@@ -222,6 +222,7 @@ async function start(){
   }
 
   user=session.user;
+  console.log('MEMBER USER ID:', user.id);
   document.getElementById('profileEmail').textContent = user.email || 'Email unavailable';
 
   const {data:p,error}=await db
