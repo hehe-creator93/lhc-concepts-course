@@ -101,22 +101,42 @@ small{color:#999}
   <div id="announcements">Loading...</div>
  </section>
 
- <section>
-  <h3>💬 Private Messages with Admin</h3>
+<section>
+  <h3>💬 Private Messages</h3>
+  <p>Chat privately with the LHC Concepts admin.</p>
+  <button onclick="openMessagesPanel()">
+    Send Message
+  </button>
+</section>
+
+<div id="messagesPanel" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#090909;
+  color:white;
+  z-index:9999;
+  padding:25px;
+  overflow-y:auto;
+">
+  <button onclick="closeMessagesPanel()">← Back to Dashboard</button>
+
+  <h2>💬 Private Messages with Admin</h2>
+
   <div id="messages">Loading...</div>
 
   <textarea
-   id="messageText"
-   placeholder="Write a private message to admin...">
-  </textarea>
+    id="messageText"
+    placeholder="Write a private message to admin..."
+  ></textarea>
 
   <button onclick="sendMessage()">Send Message</button>
- </section>
-
 </div>
+
 </main>
 
 <script>
+
 
 // SUPABASE CONNECTION
 // Enter your existing project URL and publishable key here.
@@ -511,6 +531,14 @@ async function sendMessage(){
 
  }
 
+}
+ function openMessagesPanel() {
+  document.getElementById('messagesPanel').style.display = 'block';
+  loadMessages();
+}
+
+function closeMessagesPanel() {
+  document.getElementById('messagesPanel').style.display = 'none';
 }
 
 
