@@ -855,7 +855,9 @@ function startMessageNotifications() {
         }
       }
     )
-    .subscribe();
+    .subscribe((status) => {
+  console.log('Notification connection:', status);
+});
 }
 </script>
 
