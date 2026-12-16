@@ -245,6 +245,7 @@ async function start(){
 
   await loadAnnouncements();
   await loadMessages();
+  startMessageNotifications();
 
  }catch(error){
 
@@ -812,7 +813,28 @@ async function logout(){
 
 // START THE APPLICATION
 start();
+// REAL-TIME MESSAGE NOTIFICATIONS
+function startMessageNotifications() {
+  db.channel('member-message-notifications')
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'private_messages',
+        filter: `recipient_id=eq.${user.id}`
+      },
+      (payload) => {
+        const msg = payload.new;
 
+        if (msg.sender_id !== user.id) {
+          alert('🔔 You received a new private message!');
+          loadMessages();
+        }
+      }
+    )
+    .subscribe();
+}
 </script>
 
 </body>
