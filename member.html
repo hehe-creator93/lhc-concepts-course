@@ -95,7 +95,12 @@ small{color:#999}
 <div id="notice">Checking membership...</div>
 
 <div id="app" hidden>
-
+<section>
+  <h3>👤 My Profile</h3>
+  <input id="profileName" type="text" placeholder="Your display name">
+  <button onclick="updateProfile()">Save Profile</button>
+  <p id="profileResult"></p>
+</section>
  <section>
   <h3>📢 Community Announcements</h3>
   <div id="announcements">Loading...</div>
@@ -467,7 +472,28 @@ async function findAdmin(){
 
 }
 
+// UPDATE MEMBER PROFILE
+async function updateProfile() {
+  const name = document.getElementById('profileName').value.trim();
+  const result = document.getElementById('profileResult');
 
+  if (!name) {
+    result.textContent = 'Please enter your display name.';
+    return;
+  }
+
+  const { error } = await db
+    .from('profiles')
+    .update({ display_name: name })
+    .eq('id', user.id);
+
+  if (error) {
+    result.textContent = 'Error: ' + error.message;
+    return;
+  }
+
+  result.textContent = 'Profile updated successfully!';
+}
 // LOAD PRIVATE MESSAGES
 async function loadMessages(){
 
