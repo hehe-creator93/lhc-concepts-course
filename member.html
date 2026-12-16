@@ -194,14 +194,14 @@ const SUPABASE_URL='https://qfngiqqcafrzlqcjachy.supabase.co';
 const SUPABASE_KEY='sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
 
 
-window.supabase.createClient
- SUPABASE_URL,
- SUPABASE_KEY,
- {
-   auth: {
-     storageKey: 'lhc-member-auth'
-   }
- }
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      storageKey: 'lhc-member-auth'
+    }
+  }
 );
 
 window.db = db;
