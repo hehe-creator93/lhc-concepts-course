@@ -573,7 +573,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('sender_id,recipient_id,message,created_at')
+    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name')
     .order('created_at',{ascending:false});
 
   if(error) {
@@ -636,7 +636,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('sender_id,recipient_id,message,created_at')
+    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name')
     .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
     .order('created_at',{ascending:true});
 
@@ -663,14 +663,49 @@ async function loadMessages() {
     bubble.style.maxWidth = '75%';
 
     const message = document.createElement('p');
-    message.textContent = msg.message;
 
-    const time = document.createElement('small');
-    time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata'
-    });
+if (msg.message) {
+  message.textContent = msg.message;
+  bubble.appendChild(message);
+}
 
-    bubble.append(message,time);
+if (msg.media_path) {
+  const { data, error } = await db.storage
+    .from('private-chat-files')
+    .createSignedUrl(msg.media_path, 3600);
+
+  if (error) throw error;
+
+  let media;
+
+  if (msg.media_type?.startsWith('image/')) {
+    media = document.createElement('img');
+    media.src = data.signedUrl;
+    media.style.maxWidth = '220px';
+  } else if (msg.media_type?.startsWith('video/')) {
+    media = document.createElement('video');
+    media.src = data.signedUrl;
+    media.controls = true;
+    media.style.maxWidth = '240px';
+  } else if (msg.media_type?.startsWith('audio/')) {
+    media = document.createElement('audio');
+    media.src = data.signedUrl;
+    media.controls = true;
+  }
+
+  if (media) {
+    media.style.display = 'block';
+    media.style.margin = '8px 0';
+    bubble.appendChild(media);
+  }
+}
+
+const time = document.createElement('small');
+time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
+  timeZone: 'Asia/Kolkata'
+});
+
+bubble.append(message, time);
     row.appendChild(bubble);
     box.appendChild(row);
   }
