@@ -77,7 +77,29 @@ small{color:#aaa}
   <h3 id="adminChatName"></h3>
   <div id="adminChatMessages"></div>
   <textarea id="adminReplyText" placeholder="Write your reply..."></textarea>
-  <button onclick="sendAdminChatReply()">Send Reply</button>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+
+  <label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
+    📷 Photo
+    <input type="file" accept="image/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
+  </label>
+
+  <label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
+    🎥 Video
+    <input type="file" accept="video/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
+  </label>
+
+ <label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
+  🎵 Audio
+  <input type="file" accept="audio/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
+</label>
+
+<button onclick="toggleAdminVoiceRecording()" id="adminVoiceRecordBtn">
+  🎙 Record Voice
+</button>
+
+<button onclick="sendAdminChatReply()">Send Reply</button>
 </div>
 </section>
 </div>
@@ -696,7 +718,94 @@ console.log('Recipient ID:', memberId);
     document.getElementById('adminChatName').textContent
   );
 }
+// ADMIN CHAT MEDIA UPLOAD
+async function uploadAdminChatMedia(file) {
+  if (!file || !window.selectedChatMember) return;
 
+  try {
+    const memberId = window.selectedChatMember;
+    const filePath = `${currentUser.id}/${memberId}/${Date.now()}_${file.name}`;
+
+    const { error: uploadError } = await db.storage
+      .from('private-chat-files')
+      .upload(filePath, file);
+
+    if (uploadError) throw uploadError;
+
+    const { error } = await db
+      .from('private_messages')
+      .insert({
+        sender_id: currentUser.id,
+        recipient_id: memberId,
+        message: '',
+        media_path: filePath,
+        media_type: file.type,
+        media_name: file.name
+      });
+
+    if (error) throw error;
+
+    await openAdminChat(
+      memberId,
+      document.getElementById('adminChatName').textContent
+    );
+
+    alert('Media sent successfully!');
+
+  } catch (error) {
+    alert('Upload error: ' + error.message);
+  }
+}
+ // ADMIN VOICE RECORDING
+let adminVoiceRecorder = null;
+let adminVoiceChunks = [];
+
+async function toggleAdminVoiceRecording() {
+  const button = document.getElementById('adminVoiceRecordBtn');
+
+  try {
+    if (adminVoiceRecorder && adminVoiceRecorder.state === 'recording') {
+      adminVoiceRecorder.stop();
+      button.textContent = '🎙 Record Voice';
+      return;
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    adminVoiceChunks = [];
+    adminVoiceRecorder = new MediaRecorder(stream);
+
+    adminVoiceRecorder.ondataavailable = event => {
+      if (event.data.size > 0) {
+        adminVoiceChunks.push(event.data);
+      }
+    };
+
+    adminVoiceRecorder.onstop = async () => {
+      const blob = new Blob(adminVoiceChunks, {
+        type: adminVoiceRecorder.mimeType || 'audio/webm'
+      });
+
+      const file = new File(
+        [blob],
+        `voice_${Date.now()}.webm`,
+        { type: blob.type }
+      );
+
+      stream.getTracks().forEach(track => track.stop());
+
+      await uploadAdminChatMedia(file);
+    };
+
+    adminVoiceRecorder.start();
+    button.textContent = '⏹ Stop & Send';
+
+  } catch (error) {
+    alert('Microphone error: ' + error.message);
+  }
+}
 function closeAdminChat() {
   clearInterval(window.adminChatRefresh);
   document.getElementById('adminChatPanel').style.display = 'none';
