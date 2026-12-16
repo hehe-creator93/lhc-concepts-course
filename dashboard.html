@@ -658,6 +658,15 @@ const { error: readError } = await db
 if (readError) {
   console.error('Read status error:', readError.message);
 }
+    const { data: refreshedMessages, error: refreshError } = await db
+  .from('private_messages')
+  .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+  .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
+  .order('created_at', { ascending: true });
+
+if (!refreshError && refreshedMessages) {
+  data.splice(0, data.length, ...refreshedMessages);
+}
 
   box.innerHTML = '';
 
