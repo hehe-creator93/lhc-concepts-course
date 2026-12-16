@@ -675,6 +675,8 @@ async function loadMessages() {
 }
   async function openAdminChat(memberId, memberName) {
     window.selectedChatMember = memberId;
+    console.log('Admin ID:', currentUser.id);
+console.log('Selected member ID:', memberId);
   document.getElementById('messages').style.display = 'none';
 
   const panel = document.getElementById('adminChatPanel');
