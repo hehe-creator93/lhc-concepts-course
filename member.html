@@ -824,7 +824,7 @@ function startMessageNotifications() {
         event: 'INSERT',
         schema: 'public',
         table: 'private_messages',
-        filter: `recipient_id=eq.19fc2682-e5f2-49f6-b6e0-0190e3f3ebd5`
+        filter: undefined
       },
       (payload) => {
         const msg = payload.new;
