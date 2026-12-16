@@ -759,9 +759,8 @@ async function logout(){
 
  await db.auth.signOut();
  location.href='index.html';
-
 }
-
+window.logout = logout;
 
 
 // START MEMBER DASHBOARD
