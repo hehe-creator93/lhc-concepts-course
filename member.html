@@ -831,6 +831,28 @@ function startMessageNotifications() {
           alert('🔔 You received a new private message!');
           loadMessages();
         }
+          }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'announcements'
+      },
+      (payload) => {
+        const post = payload.new;
+
+        if (
+          post.is_published === true &&
+          (
+            payload.eventType === 'INSERT' ||
+            payload.old?.is_published !== true
+          )
+        ) {
+          alert('📢 New LHC CONCEPTS announcement: ' + post.title);
+          loadAnnouncements();
+        }
       }
     )
     .subscribe();
