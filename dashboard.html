@@ -669,14 +669,14 @@ async function loadMessages() {
     button.style.cursor = 'pointer';
 
     button.onclick = () => openAdminChat(memberId,profile?.display_name || 'Member');
+    console.log('Maddy button created:', memberId);
 
     box.appendChild(button);
   }
 }
   async function openAdminChat(memberId, memberName) {
     window.selectedChatMember = memberId;
-    
-    console.log('Admin ID:', currentUser.id);
+   console.log('Admin ID:', currentUser.id);
 console.log('Selected member ID:', memberId);
   document.getElementById('messages').style.display = 'none';
 
