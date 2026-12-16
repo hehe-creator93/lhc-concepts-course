@@ -763,6 +763,57 @@ async function logout(){
 }
 
 
+
+// START MEMBER DASHBOARD
+async function start() {
+  try {
+    const { data: { session }, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!session) {
+      location.href = 'members-login.html';
+      return;
+    }
+
+    user = session.user;
+
+    document.getElementById('profileEmail').textContent =
+      user.email || 'Email unavailable';
+
+    const { data: p, error } = await db
+      .from('profiles')
+      .select('role,status,display_name')
+      .eq('id', user.id)
+      .single();
+
+    if (error) throw error;
+
+    document.getElementById('profileName').value =
+      p.display_name || '';
+
+    if (p.role !== 'member' || p.status !== 'approved') {
+      notice('Your membership is not approved yet.');
+      return;
+    }
+
+    document.getElementById('notice').textContent =
+      'Welcome to LHC CONCEPTS!';
+
+    document.getElementById('app').hidden = false;
+
+    await loadAnnouncements();
+    await loadMessages();
+
+    startMessageNotifications();
+
+  } catch (error) {
+    notice('Dashboard error: ' + error.message);
+    console.error(error);
+  }
+}
+
 // START THE APPLICATION
 start();
 
