@@ -71,7 +71,16 @@ small{color:#aaa}
 
 <section>
 <h2>Private Messages</h2>
-<div id="messages">Loading messages...</div>
+
+<div id="messages">Loading members...</div>
+
+<div id="adminChatPanel" style="display:none;">
+  <button onclick="closeAdminChat()">← Back to Members</button>
+  <h3 id="adminChatName"></h3>
+  <div id="adminChatMessages"></div>
+  <textarea id="adminReplyText" placeholder="Write your reply..."></textarea>
+  <button onclick="sendAdminChatReply()">Send Reply</button>
+</div>
 </section>
 </div>
 </main>
@@ -618,8 +627,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('id,sender_id,recipient_id,message,created_at')
-    .eq('recipient_id',currentUser.id)
+    .select('sender_id,recipient_id,message,created_at')
     .order('created_at',{ascending:false});
 
   if(error) {
@@ -629,42 +637,98 @@ async function loadMessages() {
 
   box.innerHTML = '';
 
-  if(!data.length) {
-    box.textContent = 'No messages yet.';
+  const memberIds = [...new Set(
+    (data || []).map(m =>
+      m.sender_id === currentUser.id
+        ? m.recipient_id
+        : m.sender_id
+    ).filter(id => id !== currentUser.id)
+  )];
+
+  if(!memberIds.length) {
+    box.textContent = 'No conversations yet.';
     return;
   }
 
-  for(const msg of data) {
-    const {data:sender} = await db
+  for(const memberId of memberIds) {
+    const {data:profile} = await db
       .from('profiles')
       .select('display_name')
-      .eq('id',msg.sender_id)
+      .eq('id',memberId)
       .maybeSingle();
 
-    const div = document.createElement('div');
-    div.className = 'item';
+    const button = document.createElement('button');
+    button.textContent = profile?.display_name || 'Member';
+    button.style.display = 'block';
+    button.style.width = '100%';
+    button.style.padding = '15px';
+    button.style.margin = '8px 0';
+    button.style.background = '#252525';
+    button.style.color = '#d4af37';
+    button.style.border = '1px solid #d4af37';
+    button.style.cursor = 'pointer';
 
-    const heading = document.createElement('strong');
-    heading.textContent = 'From: ' + (sender?.display_name || 'Member');
+    button.onclick = () => openAdminChat(memberId,profile?.display_name || 'Member');
 
-    const content = document.createElement('p');
-    content.textContent = msg.message;
-
-    const time = document.createElement('small');
-    time.textContent = new Date(msg.created_at).toLocaleString();
-
-    const reply = document.createElement('textarea');
-    reply.placeholder = 'Write your private reply...';
-
-    const send = document.createElement('button');
-    send.textContent = 'Send Reply';
-    send.onclick = () => sendReply(msg.sender_id,reply.value);
-
-    div.append(heading,content,time,reply,send);
-    box.append(div);
+    box.appendChild(button);
   }
 }
+  async function openAdminChat(memberId, memberName) {
+    window.selectedChatMember = memberId;
+  document.getElementById('messages').style.display = 'none';
 
+  const panel = document.getElementById('adminChatPanel');
+  panel.style.display = 'block';
+
+  document.getElementById('adminChatName').textContent = memberName;
+
+  const box = document.getElementById('adminChatMessages');
+  box.textContent = 'Loading conversation...';
+
+  const {data,error} = await db
+    .from('private_messages')
+    .select('sender_id,recipient_id,message,created_at')
+    .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
+    .order('created_at',{ascending:true});
+
+  if(error) {
+    box.textContent = error.message;
+    return;
+  }
+
+  box.innerHTML = '';
+
+  for(const msg of data || []) {
+    const isOwn = msg.sender_id === currentUser.id;
+
+    const row = document.createElement('div');
+    row.style.display = 'flex';
+    row.style.justifyContent = isOwn ? 'flex-end' : 'flex-start';
+    row.style.margin = '10px 0';
+
+    const bubble = document.createElement('div');
+    bubble.style.background = isOwn ? '#d4af37' : '#252525';
+    bubble.style.color = isOwn ? '#090909' : 'white';
+    bubble.style.padding = '12px';
+    bubble.style.borderRadius = '12px';
+    bubble.style.maxWidth = '75%';
+
+    const message = document.createElement('p');
+    message.textContent = msg.message;
+
+    const time = document.createElement('small');
+    time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata'
+    });
+
+    bubble.append(message,time);
+    row.appendChild(bubble);
+    box.appendChild(row);
+  }
+
+  box.scrollTop = box.scrollHeight;
+}
+  
 async function sendReply(memberId,message) {
   message = message.trim();
   if(!message) {
@@ -686,7 +750,26 @@ async function sendReply(memberId,message) {
   alert('Private reply sent!');
   await loadMessages();
 }
+async function sendAdminChatReply() {
+  const message = document.getElementById('adminReplyText').value;
+  const memberId = window.selectedChatMember;
 
+  if (!memberId) return;
+
+  await sendReply(memberId, message);
+
+  document.getElementById('adminReplyText').value = '';
+
+  await openAdminChat(
+    memberId,
+    document.getElementById('adminChatName').textContent
+  );
+}
+
+function closeAdminChat() {
+  document.getElementById('adminChatPanel').style.display = 'none';
+  document.getElementById('messages').style.display = 'block';
+}
 async function logout() {
   await db.auth.signOut();
   location.href = 'index.html';
