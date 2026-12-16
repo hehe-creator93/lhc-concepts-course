@@ -485,17 +485,19 @@ async function updateProfile() {
     return;
   }
 
-  const { error } = await db
-    .from('profiles')
-    .update({ display_name: name })
-    .eq('id', user.id);
+ const { data, error } = await db
+  .from('profiles')
+  .update({ display_name: name })
+  .eq('id', user.id)
+  .select('display_name')
+  .single();
 
   if (error) {
     result.textContent = 'Error: ' + error.message;
     return;
   }
 
-  result.textContent = 'Profile updated successfully!';
+  document.getElementById('profileName').value = data.display_name; result.textContent = 'Profile updated successfully!';
 }
 // LOAD PRIVATE MESSAGES
 async function loadMessages(){
