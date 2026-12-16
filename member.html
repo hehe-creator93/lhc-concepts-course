@@ -827,6 +827,7 @@ function startMessageNotifications() {
       },
       (payload) => {
         const msg = payload.new;
+       console.log('NEW MESSAGE EVENT:', payload);
 
         if (msg.sender_id !== user.id) {
           alert('🔔 You received a new private message!');
