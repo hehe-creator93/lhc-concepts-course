@@ -206,11 +206,12 @@ async function start(){
 
   const {data:p,error}=await db
    .from('profiles')
-   .select('role,status')
+   .select('role,status,display_name')
    .eq('id',user.id)
    .single();
 
   if(error)throw error;
+  document.getElementById('profileName').value = p.display_name || '';
 
   if(!p || p.role!=='member' || p.status!=='approved'){
    notice('Your membership is not approved yet.');
