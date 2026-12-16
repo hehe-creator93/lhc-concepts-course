@@ -573,7 +573,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name')
+    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
     .order('created_at',{ascending:false});
 
   if(error) {
@@ -636,7 +636,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name')
+    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
     .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
     .order('created_at',{ascending:true});
 
@@ -644,6 +644,20 @@ async function loadMessages() {
     box.textContent = error.message;
     return;
   }
+    // MARK MEMBER MESSAGES AS READ
+const { error: readError } = await db
+  .from('private_messages')
+  .update({
+    delivered_at: new Date().toISOString(),
+    read_at: new Date().toISOString()
+  })
+  .eq('sender_id', memberId)
+  .eq('recipient_id', currentUser.id)
+  .is('read_at', null);
+
+if (readError) {
+  console.error('Read status error:', readError.message);
+}
 
   box.innerHTML = '';
 
@@ -699,7 +713,23 @@ if (msg.media_path) {
     bubble.appendChild(media);
   }
 }
+if (msg.sender_id === currentUser.id) {
+  const ticks = document.createElement('span');
 
+  if (msg.read_at) {
+    ticks.textContent = ' ✓✓';
+    ticks.style.color = '#34B7F1';
+  } else if (msg.delivered_at) {
+    ticks.textContent = ' ✓✓';
+    ticks.style.color = '#999';
+  } else {
+    ticks.textContent = ' ✓';
+    ticks.style.color = '#999';
+  }
+
+  ticks.style.marginLeft = '6px';
+  bubble.appendChild(ticks);
+}
 const time = document.createElement('small');
 time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata'
