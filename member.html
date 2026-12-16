@@ -165,6 +165,9 @@ small{color:#999}
     🎵 Audio
     <input type="file" id="chatAudio" accept="audio/*" hidden onchange="uploadChatMedia(this.files[0]); this.value='';">
   </label>
+    <button onclick="toggleVoiceRecording()" id="voiceRecordBtn">
+  🎙 Record Voice
+</button>
 
 </div>
  <button onclick="sendMessage()" style="
@@ -525,7 +528,7 @@ async function loadMessages(){
 
   const {data,error}=await db
    .from('private_messages')
-   .select('id,sender_id,recipient_id,message,created_at')
+   .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name')
    .order('created_at',{ascending:true});
 
   if(error)throw error;
@@ -542,7 +545,7 @@ async function loadMessages(){
    return;
   }
 
-  own.forEach(m=>{
+  for (const m of own) {
 
    const div=document.createElement('div');
    div.className = m.sender_id === user.id   ? 'message sent'   : 'message received';
@@ -564,8 +567,45 @@ const who = document.createElement('strong');
 who.textContent = isOwn ? 'You' : 'Admin';
 
 const msg = document.createElement('p');
-msg.textContent = m.message;
-msg.style.margin = '6px 0';
+
+if (m.message) {
+  msg.textContent = m.message;
+  msg.style.margin = '6px 0';
+} else {
+  msg.style.display = 'none';
+}
+
+if (m.media_path) {
+  const { data, error } = await db.storage
+    .from('private-chat-files')
+    .createSignedUrl(m.media_path, 3600);
+
+  if (error) throw error;
+
+  let media;
+
+  if (m.media_type?.startsWith('image/')) {
+    media = document.createElement('img');
+    media.src = data.signedUrl;
+    media.style.maxWidth = '220px';
+  } else if (m.media_type?.startsWith('video/')) {
+    media = document.createElement('video');
+    media.src = data.signedUrl;
+    media.controls = true;
+    media.style.maxWidth = '240px';
+  } else if (m.media_type?.startsWith('audio/')) {
+    media = document.createElement('audio');
+    media.src = data.signedUrl;
+    media.controls = true;
+  }
+
+  if (media) {
+    media.style.display = 'block';
+    media.style.margin = '8px 0';
+    media.style.borderRadius = '8px';
+    bubble.appendChild(media);
+  }
+}
 
 const time = document.createElement('small');
 time.textContent = new Date(m.created_at).toLocaleString('en-IN', {
@@ -577,7 +617,8 @@ bubble.append(who, msg, time);
 div.appendChild(bubble);
 box.appendChild(div);
 
-  });
+   }
+
   box.scrollTop = box.scrollHeight;
   
 
@@ -588,7 +629,56 @@ box.appendChild(div);
  }
 
 }
+// VOICE RECORDING
+let voiceRecorder = null;
+let voiceChunks = [];
 
+async function toggleVoiceRecording() {
+  const button = document.getElementById('voiceRecordBtn');
+
+  try {
+    if (voiceRecorder && voiceRecorder.state === 'recording') {
+      voiceRecorder.stop();
+      button.textContent = '🎙 Record Voice';
+      return;
+    }
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    voiceChunks = [];
+    voiceRecorder = new MediaRecorder(stream);
+
+    voiceRecorder.ondataavailable = event => {
+      if (event.data.size > 0) {
+        voiceChunks.push(event.data);
+      }
+    };
+
+    voiceRecorder.onstop = async () => {
+      const blob = new Blob(voiceChunks, {
+        type: voiceRecorder.mimeType || 'audio/webm'
+      });
+
+      const file = new File(
+        [blob],
+        `voice_${Date.now()}.webm`,
+        { type: blob.type }
+      );
+
+      stream.getTracks().forEach(track => track.stop());
+
+      await uploadChatMedia(file);
+    };
+
+    voiceRecorder.start();
+    button.textContent = '⏹ Stop & Send';
+
+  } catch (error) {
+    alert('Microphone error: ' + error.message);
+  }
+}
 // CHAT MEDIA UPLOAD
 async function uploadChatMedia(file) {
   if (!file) return;
