@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LHC | Member Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080808;color:#fff;font-family:Arial,sans-serif;padding:25px}
+.container{max-width:900px;margin:auto}
+h1,h2{color:#d5ad60}
+.item{background:#151515;border:1px solid #40331d;padding:16px;margin:12px 0;border-radius:8px}
+.status{color:#aaa}
+button{padding:10px 14px;margin:5px;background:#d5ad60;color:#080808;border:0;border-radius:5px;cursor:pointer;font-weight:bold}
+.danger{background:#a33;color:white}
+.back{margin-bottom:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<button class="back" onclick="location.href='dashboard.html'">← Back to Dashboard</button>
+<h1>LHC CONCEPT</h1>
+<h2>Member Management</h2>
+<p id="notice">Verifying Admin access...</p>
+<div id="members">Loading members...</div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://qfngiqqcafrzlqcjachy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
+
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{storageKey:'lhc-admin-auth'}
+});
+
+let currentUser = null;
+
+async function start(){
+  const {data:{session}} = await db.auth.getSession();
+
+  if(!session){
+    location.href='admin-login.html';
+    return;
+  }
+
+  currentUser=session.user;
+
+  const {data:profile,error}=await db
+    .from('profiles')
+    .select('role,status')
+    .eq('id',currentUser.id)
+    .single();
+
+  if(error || !profile || profile.role!=='admin' || profile.status!=='approved'){
+    document.getElementById('notice').textContent='Admin access required.';
+    return;
+  }
+
+  document.getElementById('notice').textContent='Admin access verified.';
+  await loadMembers();
+}
+
+async function loadMembers(){
+  const box=document.getElementById('members');
+
+  const {data,error}=await db
+    .from('profiles')
+    .select('id,display_name,role,status,created_at')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    box.textContent=error.message;
+    return;
+  }
+
+  box.innerHTML='';
+
+  data.filter(p=>p.id!==currentUser.id).forEach(p=>{
+    const div=document.createElement('div');
+    div.className='item';
+
+    const name=document.createElement('strong');
+    name.textContent=p.display_name||'Member';
+
+    const details=document.createElement('p');
+    details.className='status';
+    details.textContent=p.role+' | '+p.status;
+
+    div.append(name,details);
+
+    if(p.role==='member'){
+      if(p.status!=='approved'){
+        const approve=document.createElement('button');
+        approve.textContent='Approve';
+        approve.onclick=()=>changeStatus(p.id,'approved');
+        div.append(approve);
+      }
+
+      if(p.status!=='suspended'){
+        const suspend=document.createElement('button');
+        suspend.textContent='Suspend';
+        suspend.className='danger';
+        suspend.onclick=()=>changeStatus(p.id,'suspended');
+        div.append(suspend);
+      }
+
+      if(p.status!=='pending'){
+        const pending=document.createElement('button');
+        pending.textContent='Set Pending';
+        pending.onclick=()=>changeStatus(p.id,'pending');
+        div.append(pending);
+      }
+    }
+
+    box.append(div);
+  });
+
+  if(!box.children.length) box.textContent='No members found.';
+}
+
+async function changeStatus(id,status){
+  if(!confirm('Change this member status to '+status+'?'))return;
+
+  const {error}=await db
+    .from('profiles')
+    .update({status})
+    .eq('id',id)
+    .eq('role','member');
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  alert('Member status updated.');
+  await loadMembers();
+}
+
+start();
+</script>
+</body>
+</html>
