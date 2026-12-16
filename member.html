@@ -97,7 +97,8 @@ small{color:#999}
 <div id="app" hidden>
 <section>
   <h3>👤 My Profile</h3>
-  <input id="profileName" type="text" placeholder="Your display name">
+ <p>Email: <span id="profileEmail"></span></p>
+  <input id="profileName" type="text" placeholder="Your display name" oninput="document.getElementById('profileResult').textContent=''">
   <button onclick="updateProfile()">Save Profile</button>
   <p id="profileResult"></p>
 </section>
@@ -203,6 +204,7 @@ async function start(){
   }
 
   user=session.user;
+  document.getElementById('profileEmail').textContent = user.email || 'Email unavailable';
 
   const {data:p,error}=await db
    .from('profiles')
