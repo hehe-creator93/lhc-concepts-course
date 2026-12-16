@@ -133,13 +133,12 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
     return;
   }
 
-  if (profile.role === 'admin') {
-    window.location.href = 'dashboard.html';
-  } else if (profile.role === 'member') {
-    window.location.href = 'member.html';
-  } else {
-    status.textContent = 'Invalid account role. Contact admin.';
-  }
+ if (profile.role === 'member') {
+  window.location.href = 'member.html';
+} else {
+  await supabase.auth.signOut();
+  status.textContent = 'This login is only for Member accounts.';
+}
 });
 
 document.getElementById('signupForm').addEventListener('submit', async e => {
