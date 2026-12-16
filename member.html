@@ -815,6 +815,7 @@ async function logout(){
 start();
 // REAL-TIME MESSAGE NOTIFICATIONS
 function startMessageNotifications() {
+ console.log('Notification function started');
   db.channel('member-message-notifications')
     .on(
       'postgres_changes',
