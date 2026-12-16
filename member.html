@@ -149,7 +149,25 @@ small{color:#999}
   "
 ></textarea>
 
-  <button onclick="sendMessage()" style="
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+
+  <label style="cursor:pointer;background:#222;padding:10px;border-radius:8px;">
+    📷 Photo
+    <input type="file" id="chatPhoto" accept="image/*" hidden onchange="uploadChatMedia(this.files[0]); this.value='';">   
+  </label>
+
+  <label style="cursor:pointer;background:#222;padding:10px;border-radius:8px;">
+    🎥 Video
+    <input type="file" id="chatVideo" accept="video/*" hidden onchange="uploadChatMedia(this.files[0]); this.value='';">
+  </label>
+
+  <label style="cursor:pointer;background:#222;padding:10px;border-radius:8px;">
+    🎵 Audio
+    <input type="file" id="chatAudio" accept="audio/*" hidden onchange="uploadChatMedia(this.files[0]); this.value='';">
+  </label>
+
+</div>
+ <button onclick="sendMessage()" style="
   background:#d4af37;
   color:#090909;
   border:none;
@@ -162,11 +180,6 @@ small{color:#999}
   <span>➤ Send Message</span>
 </button>
 </div>
-
-</main>
-
-<script>
-
 
 // SUPABASE CONNECTION
 // Enter your existing project URL and publishable key here.
@@ -574,7 +587,43 @@ box.appendChild(div);
 
 }
 
+// CHAT MEDIA UPLOAD
+async function uploadChatMedia(file) {
+  if (!file) return;
 
+  try {
+    if (!adminId) {
+      adminId = await findAdmin();
+    }
+
+    const filePath = `${user.id}/${adminId}/${Date.now()}_${file.name}`;
+
+    const { error: uploadError } = await db.storage
+      .from('private-chat-files')
+      .upload(filePath, file);
+
+    if (uploadError) throw uploadError;
+
+    const { error } = await db
+      .from('private_messages')
+      .insert({
+        sender_id: user.id,
+        recipient_id: adminId,
+        message: '',
+        media_path: filePath,
+        media_type: file.type,
+        media_name: file.name
+      });
+
+    if (error) throw error;
+
+    await loadMessages();
+    alert('Media sent successfully!');
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
 // SEND PRIVATE MESSAGE
 async function sendMessage(){
 
