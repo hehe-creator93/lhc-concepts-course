@@ -32,13 +32,11 @@ small{color:#aaa}
 
 <main>
 <h1>Admin Dashboard</h1>
+  <button onclick="location.href='members.html'">Member Management</button>
 <div id="notice">Checking admin access...</div>
 
 <div id="dashboard" hidden>
-<section>
-<h2>Member Management</h2>
-<div id="members">Loading members...</div>
-</section>
+
 
 <section>
 <h2>Publish Announcement</h2>
@@ -131,85 +129,11 @@ if (profile.role !== 'admin' || profile.status !== 'approved') {
   document.getElementById('notice').textContent = 'Admin access verified.';
   document.getElementById('dashboard').hidden = false;
 
-  await loadMembers();
+ 
   await loadMessages();
   await loadAnnouncementViews();
   await loadManageAttachments();
 }
-
-async function loadMembers() {
-  const box = document.getElementById('members');
-  const {data,error} = await db
-    .from('profiles')
-    .select('id,display_name,role,status,created_at')
-    .order('created_at',{ascending:false});
-
-  if(error) {
-    box.textContent = error.message;
-    return;
-  }
-
-  box.innerHTML = '';
-
-  data.filter(p => p.id !== currentUser.id).forEach(p => {
-    const div = document.createElement('div');
-    div.className = 'item';
-
-    const name = document.createElement('strong');
-    name.textContent = p.display_name || 'Member';
-
-    const details = document.createElement('p');
-    details.className = 'status';
-    details.textContent = p.role + ' | ' + p.status;
-
-    div.append(name,details);
-
-    if(p.role === 'member') {
-      if(p.status !== 'approved') {
-        const approve = document.createElement('button');
-        approve.textContent = 'Approve';
-        approve.onclick = () => changeStatus(p.id,'approved');
-        div.append(approve);
-      }
-
-      if(p.status !== 'suspended') {
-        const suspend = document.createElement('button');
-        suspend.textContent = 'Suspend';
-        suspend.className = 'danger';
-        suspend.onclick = () => changeStatus(p.id,'suspended');
-        div.append(suspend);
-      }
-
-      if(p.status !== 'pending') {
-        const pending = document.createElement('button');
-        pending.textContent = 'Set Pending';
-        pending.onclick = () => changeStatus(p.id,'pending');
-        div.append(pending);
-      }
-    }
-
-    box.append(div);
-  });
-}
-
-async function changeStatus(id,status) {
-  if(!confirm('Change this member status to ' + status + '?')) return;
-
-  const {error} = await db
-    .from('profiles')
-    .update({status})
-    .eq('id',id)
-    .eq('role','member');
-
-  if(error) {
-    alert(error.message);
-    return;
-  }
-
-  alert('Member status updated.');
-  await loadMembers();
-}
-
 document.getElementById('announcementFile').addEventListener('change', function() {
   const box = document.getElementById('filePermissions');
   box.innerHTML = '';
