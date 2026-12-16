@@ -53,17 +53,16 @@ input{
  </div>
 
  <div class="card">
-  <div class="tabs">
-   <button id="loginTab" class="active" onclick="showTab('login')">LOGIN</button>
-   <button id="signupTab" onclick="showTab('signup')">REGISTER</button>
-  </div>
+<div class="tabs">
+  <button onclick="location.href='admin-login.html'">ADMIN LOGIN</button>
+  <button onclick="location.href='member-login.html'">MEMBER LOGIN</button>
+  <button onclick="showTab('signup')">REGISTER</button>
+</div>
 
-  <form id="loginForm">
-   <h2>Welcome Back</h2>
-   <input id="loginEmail" type="email" placeholder="Email address" required>
-   <input id="loginPassword" type="password" placeholder="Password" required>
-   <button class="action" type="submit">LOGIN TO COMMUNITY</button>
-  </form>
+<div id="welcomeMessage">
+  <h2>Welcome to LHC</h2>
+  <p class="status">Choose your login above, or register below to request membership.</p>
+</div>
 
   <form id="signupForm" class="hidden">
    <h2>Join LHC</h2>
@@ -95,77 +94,10 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 const status = document.getElementById('status');
 
 window.showTab = function(tab) {
-  document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
   document.getElementById('signupForm').classList.toggle('hidden', tab !== 'signup');
-  document.getElementById('loginTab').classList.toggle('active', tab === 'login');
-  document.getElementById('signupTab').classList.toggle('active', tab === 'signup');
   status.textContent = '';
 };
 
-document.getElementById('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  status.textContent = 'Signing in...';
-
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: document.getElementById('loginEmail').value,
-    password: document.getElementById('loginPassword').value
-  });
-
-  if (error) {
-    status.textContent = error.message;
-    return;
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role,status')
-    .eq('id', data.user.id)
-    .single();
-
-  if (profileError || !profile) {
-    status.textContent = 'Unable to load your account profile: ' + (profileError?.message || '');
-    return;
-  }
-
-  if (profile.status !== 'approved') {
-    status.textContent = profile.status === 'suspended'
-      ? 'Your account has been suspended. Contact admin.'
-      : 'Your account is pending admin approval.';
-    return;
-  }
-
-  if (profile.role === 'admin') {
-    window.location.href = 'dashboard.html';
-  } else if (profile.role === 'member') {
-    window.location.href = 'member.html';
-  } else {
-    status.textContent = 'Invalid account role. Contact admin.';
-  }
-});
-
-document.getElementById('signupForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  status.textContent = 'Submitting membership request...';
-
-  const { data, error } = await supabase.auth.signUp({
-    email: document.getElementById('signupEmail').value,
-    password: document.getElementById('signupPassword').value,
-    options: {
-      data: {
-        display_name: document.getElementById('name').value.trim()
-      }
-    }
-  });
-
-  if (error) {
-    status.textContent = error.message;
-    return;
-  }
-
-  status.textContent = data.session
-    ? 'Registration received. Awaiting admin approval.'
-    : 'Registration received. Check your email to confirm your account.';
-});
 </script>
 </body>
 </html>
