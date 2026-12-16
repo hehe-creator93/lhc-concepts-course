@@ -727,6 +727,16 @@ async function loadMessages() {
   }
 
   box.scrollTop = box.scrollHeight;
+    clearInterval(window.adminChatRefresh);
+
+window.adminChatRefresh = setInterval(() => {
+  if (document.getElementById('adminChatPanel').style.display === 'block') {
+    openAdminChat(
+      window.selectedChatMember,
+      document.getElementById('adminChatName').textContent
+    );
+  }
+}, 5000);
 }
   
 async function sendReply(memberId,message) {
@@ -767,6 +777,7 @@ async function sendAdminChatReply() {
 }
 
 function closeAdminChat() {
+  clearInterval(window.adminChatRefresh);
   document.getElementById('adminChatPanel').style.display = 'none';
   document.getElementById('messages').style.display = 'block';
 }
