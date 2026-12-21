@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -25,6 +24,7 @@ small{color:#aaa}
 </style>
 </head>
 <body>
+
 <header>
 <h2>♛ LHC CONCEPTS</h2>
 <button onclick="logout()">Logout</button>
@@ -32,92 +32,76 @@ small{color:#aaa}
 
 <main>
 <h1>Admin Dashboard</h1>
-  <button onclick="location.href='members.html'">Member Management</button>
+<button onclick="location.href='members.html'">Member Management</button>
 <div id="notice">Checking admin access...</div>
 
 <div id="dashboard" hidden>
-
 
 <section>
 <h2>Publish Announcement</h2>
 <input id="announcementTitle" placeholder="Announcement title">
 <textarea id="announcementContent" rows="4" placeholder="Write your announcement..."></textarea>
-  <label>Schedule Publication (optional)</label>
+<label>Schedule Publication (optional)</label>
 <input type="datetime-local" id="announcementSchedule">
-  <label>Upload Image or File</label>
-<input   type="file"   id="announcementFile"   accept="image/*,.pdf,.doc,.docx,.txt,.zip"   multiple >
-  <div id="filePermissions"></div>
+<label>Upload Image or File</label>
+<input type="file" id="announcementFile" accept="image/*,.pdf,.doc,.docx,.txt,.zip" multiple>
+<div id="filePermissions"></div>
 <button onclick="publishAnnouncement()">Publish Announcement</button>
 <div id="announcementResult"></div>
 </section>
-  <section>
-  <h2>Manage Announcement Attachments</h2>
-    <input
-  type="text"
-  id="announcementSearch"
-  placeholder="Search announcements..."
-  oninput="loadManageAttachments()"
->
-  <div id="manageAttachments">
-    Loading announcements...
-  </div>
+
+<section>
+<h2>Manage Announcement Attachments</h2>
+<input type="text" id="announcementSearch" placeholder="Search announcements..." oninput="loadManageAttachments()">
+<div id="manageAttachments">Loading announcements...</div>
 </section>
-  <section>
+
+<section>
 <h2>Announcement Views</h2>
 <div id="announcementViews">Loading announcement views...</div>
 </section>
 
 <section>
 <h2>Private Messages</h2>
-  <button onclick="enableBuzzer()" id="buzzerBtn">
-  🔔 Enable Notification Sound
-</button>
+<button onclick="enableBuzzer()" id="buzzerBtn">🔔 Enable Notification Sound</button>
 
 <div id="messages">Loading members...</div>
 
 <div id="adminChatPanel" style="display:none;">
-  <button onclick="closeAdminChat()">← Back to Members</button>
-  <button onclick="clearAdminChat()" style="background:#9b3434;color:white;">
-  🗑 Clear All Messages
-</button>
-  <h3 id="adminChatName"></h3>
-  <div id="adminChatMessages"></div>
-  <div id="adminReplyPreview" style="
-  display:none;
-  background:#252525;
-  border-left:4px solid #d4af37;
-  padding:10px;
-  margin:10px 0;
-  border-radius:8px;
-">
-  <strong style="color:#d4af37;">↩ Replying to</strong>
-  <span id="adminReplyPreviewText"></span>
-  <button onclick="cancelAdminReply()">✖</button>
+<button onclick="closeAdminChat()">← Back to Members</button>
+<button onclick="clearAdminChat()" style="background:#9b3434;color:white;">🗑 Clear All Messages</button>
+
+<h3 id="adminChatName"></h3>
+<div id="adminChatMessages"></div>
+
+<div id="adminReplyPreview" style="display:none;background:#252525;border-left:4px solid #d4af37;padding:10px;margin:10px 0;border-radius:8px;">
+<strong style="color:#d4af37;">↩ Replying to</strong>
+<span id="adminReplyPreviewText"></span>
+<button onclick="cancelAdminReply()">✖</button>
 </div>
-  <textarea id="adminReplyText" placeholder="Write your reply..."></textarea>
+
+<textarea id="adminReplyText" placeholder="Write your reply..."></textarea>
 
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
 
-  <label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
-    📷 Photo
-    <input type="file" accept="image/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
-  </label>
-
-  <label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
-    🎥 Video
-    <input type="file" accept="video/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
-  </label>
-
- <label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
-  🎵 Audio
-  <input type="file" accept="audio/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
+<label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
+📷 Photo
+<input type="file" accept="image/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
 </label>
 
-<button onclick="toggleAdminVoiceRecording()" id="adminVoiceRecordBtn">
-  🎙 Record Voice
-</button>
+<label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
+🎥 Video
+<input type="file" accept="video/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
+</label>
 
+<label style="cursor:pointer;background:#222;color:white;padding:10px;border-radius:8px;">
+🎵 Audio
+<input type="file" accept="audio/*" hidden onchange="uploadAdminChatMedia(this.files[0]);this.value='';">
+</label>
+
+<button onclick="toggleAdminVoiceRecording()" id="adminVoiceRecordBtn">🎙 Record Voice</button>
 <button onclick="sendAdminChatReply()">Send Reply</button>
+</div>
 </div>
 </section>
 </div>
@@ -127,15 +111,21 @@ small{color:#aaa}
 const SUPABASE_URL = 'https://qfngiqqcafrzlqcjachy.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {   auth: {     storageKey: 'lhc-admin-auth'   } });
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { storageKey: 'lhc-admin-auth' }
+});
+
 let currentUser = null;
-  let buzzerContext = null;
+let buzzerContext = null;
 let buzzerEnabled = false;
+let adminReplyingToMessage = null;
+let adminMessageChannel = null;
+let adminVoiceRecorder = null;
+let adminVoiceChunks = [];
 
 async function enableBuzzer() {
   try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 
     if (!AudioContextClass) {
       alert('Your browser does not support notification sound.');
@@ -149,14 +139,13 @@ async function enableBuzzer() {
     if (buzzerContext.state === 'suspended') {
       await buzzerContext.resume();
     }
-if ('Notification' in window && Notification.permission === 'default') {
-  await Notification.requestPermission();
-}
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      await Notification.requestPermission();
+    }
+
     buzzerEnabled = true;
-
-    document.getElementById('buzzerBtn').textContent =
-      '🔔 Notification Sound Enabled';
-
+    document.getElementById('buzzerBtn').textContent = '🔔 Notification Sound Enabled';
     playMessageBuzzer();
 
   } catch (error) {
@@ -177,9 +166,7 @@ function playMessageBuzzer() {
     oscillator.frequency.value = 880;
 
     gain.gain.setValueAtTime(0.1, now + offset);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001, now + offset + 0.18
-    );
+    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
 
     oscillator.connect(gain);
     gain.connect(buzzerContext.destination);
@@ -206,34 +193,33 @@ async function start() {
     .single();
 
   if (error) {
-  document.getElementById('notice').textContent =
-    'Profile error: ' + error.message;
-  return;
-}
+    document.getElementById('notice').textContent = 'Profile error: ' + error.message;
+    return;
+  }
 
-if (!profile) {
-  document.getElementById('notice').textContent =
-    'Admin profile not found. Logged in: ' + currentUser.email;
-  return;
-}
+  if (!profile) {
+    document.getElementById('notice').textContent =
+      'Admin profile not found. Logged in: ' + currentUser.email;
+    return;
+  }
 
-if (profile.role !== 'admin' || profile.status !== 'approved') {
-  document.getElementById('notice').textContent =
-    'Wrong permissions. Role: ' + profile.role +
-    ' | Status: ' + profile.status +
-    ' | Email: ' + currentUser.email;
-  return;
-}
+  if (profile.role !== 'admin' || profile.status !== 'approved') {
+    document.getElementById('notice').textContent =
+      'Wrong permissions. Role: ' + profile.role +
+      ' | Status: ' + profile.status +
+      ' | Email: ' + currentUser.email;
+    return;
+  }
 
   document.getElementById('notice').textContent = 'Admin access verified.';
   document.getElementById('dashboard').hidden = false;
 
- 
   await loadMessages();
   await loadAnnouncementViews();
   await loadManageAttachments();
   startAdminMessageNotifications();
 }
+
 document.getElementById('announcementFile').addEventListener('change', function() {
   const box = document.getElementById('filePermissions');
   box.innerHTML = '';
@@ -262,14 +248,15 @@ document.getElementById('announcementFile').addEventListener('change', function(
     box.appendChild(row);
   });
 });
-  async function loadManageAttachments() {
+
+async function loadManageAttachments() {
   const box = document.getElementById('manageAttachments');
   box.textContent = 'Loading...';
 
-  const { data: posts, error } = await db
+  const {data:posts,error} = await db
     .from('announcements')
     .select('id,title,content,file_path,scheduled_at,is_published,published_at')
-    .order('created_at', { ascending: false });
+    .order('created_at', {ascending:false});
 
   if (error) {
     box.textContent = error.message;
@@ -278,112 +265,115 @@ document.getElementById('announcementFile').addEventListener('change', function(
 
   box.innerHTML = '';
 
-  const searchText = document.getElementById('announcementSearch').value.trim().toLowerCase();  for (const post of (posts || []).filter(post =>   post.title.toLowerCase().includes(searchText) )) {
+  const searchText = document.getElementById('announcementSearch').value.trim().toLowerCase();
+
+  for (const post of (posts || []).filter(post =>
+    (post.title || '').toLowerCase().includes(searchText)
+  )) {
     const section = document.createElement('div');
     const heading = document.createElement('h3');
     heading.textContent = post.title;
     section.appendChild(heading);
-   const editButton = document.createElement('button');
-editButton.textContent = 'Edit Announcement';
 
-editButton.onclick = async () => {
-  const newTitle = prompt('Edit announcement title:', post.title);
-  if (newTitle === null) return;
+    const editButton = document.createElement('button');
+    editButton.textContent = 'Edit Announcement';
 
-  const newContent = prompt('Edit announcement content:', post.content);
-  if (newContent === null) return;
+    editButton.onclick = async () => {
+      const newTitle = prompt('Edit announcement title:', post.title);
+      if (newTitle === null) return;
 
-  if (!newTitle.trim() || !newContent.trim()) {
-    alert('Title and content cannot be empty.');
-    return;
-  }
+      const newContent = prompt('Edit announcement content:', post.content);
+      if (newContent === null) return;
 
-  const { error } = await db
-    .from('announcements')
-    .update({
-      title: newTitle.trim(),
-      content: newContent.trim()
-    })
-    .eq('id', post.id);
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  alert('Announcement updated successfully!');
-  await loadManageAttachments();
-};
-
-section.appendChild(editButton);
-    if (!post.is_published && post.scheduled_at) {
-  const editScheduleButton = document.createElement('button');
-  editScheduleButton.textContent = 'Edit Schedule';
-
-  editScheduleButton.onclick = async () => {
-    const d = new Date(post.scheduled_at);
-    const localTime = new Date(
-      d.getTime() - d.getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 16);
-
-    const newSchedule = prompt(
-      'Enter new date and time (YYYY-MM-DDTHH:mm):',
-      localTime
-    );
-
-    if (newSchedule === null) return;
-
-    const newDate = new Date(newSchedule);
-
-    if (isNaN(newDate.getTime()) || newDate <= new Date()) {
-      alert('Please enter a valid future date and time.');
-      return;
-    }
-
-    const { error } = await db
-      .from('announcements')
-      .update({
-        scheduled_at: newDate.toISOString()
-      })
-      .eq('id', post.id)
-      .eq('is_published', false);
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    alert('Schedule updated successfully!');
-    await loadManageAttachments();
-  };
-
-  section.appendChild(editScheduleButton);
-
-    const cancelScheduleButton = document.createElement('button');
-cancelScheduleButton.textContent = 'Cancel Schedule';
-
-cancelScheduleButton.onclick = async () => {
-  if (!confirm('Cancel this scheduled announcement? It will remain unpublished.')) return;
-
-  const { error } = await db
-    .from('announcements')
-    .update({ scheduled_at: null })
-    .eq('id', post.id)
-    .eq('is_published', false);
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  alert('Schedule cancelled. Announcement remains unpublished.');
-  await loadManageAttachments();
-};
-
-section.appendChild(cancelScheduleButton);
+      if (!newTitle.trim() || !newContent.trim()) {
+        alert('Title and content cannot be empty.');
+        return;
       }
 
-    const { data: files, error: fileError } = await db
+      const {error} = await db
+        .from('announcements')
+        .update({
+          title: newTitle.trim(),
+          content: newContent.trim()
+        })
+        .eq('id', post.id);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert('Announcement updated successfully!');
+      await loadManageAttachments();
+    };
+
+    section.appendChild(editButton);
+
+    if (!post.is_published && post.scheduled_at) {
+      const editScheduleButton = document.createElement('button');
+      editScheduleButton.textContent = 'Edit Schedule';
+
+      editScheduleButton.onclick = async () => {
+        const d = new Date(post.scheduled_at);
+        const localTime = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+          .toISOString().slice(0, 16);
+
+        const newSchedule = prompt(
+          'Enter new date and time (YYYY-MM-DDTHH:mm):',
+          localTime
+        );
+
+        if (newSchedule === null) return;
+
+        const newDate = new Date(newSchedule);
+
+        if (isNaN(newDate.getTime()) || newDate <= new Date()) {
+          alert('Please enter a valid future date and time.');
+          return;
+        }
+
+        const {error} = await db
+          .from('announcements')
+          .update({scheduled_at: newDate.toISOString()})
+          .eq('id', post.id)
+          .eq('is_published', false);
+
+        if (error) {
+          alert(error.message);
+          return;
+        }
+
+        alert('Schedule updated successfully!');
+        await loadManageAttachments();
+      };
+
+      section.appendChild(editScheduleButton);
+
+      const cancelScheduleButton = document.createElement('button');
+      cancelScheduleButton.textContent = 'Cancel Schedule';
+
+      cancelScheduleButton.onclick = async () => {
+        if (!confirm('Cancel this scheduled announcement? It will remain unpublished.')) return;
+
+        const {error} = await db
+          .from('announcements')
+          .update({scheduled_at: null})
+          .eq('id', post.id)
+          .eq('is_published', false);
+
+        if (error) {
+          alert(error.message);
+          return;
+        }
+
+        alert('Schedule cancelled. Announcement remains unpublished.');
+        await loadManageAttachments();
+      };
+
+      section.appendChild(cancelScheduleButton);
+    }
+
+    const {data:files,error:fileError} = await db
       .from('announcement_attachments')
       .select('id,file_name,file_path,access_mode')
       .eq('announcement_id', post.id);
@@ -393,47 +383,48 @@ section.appendChild(cancelScheduleButton);
       box.appendChild(section);
       continue;
     }
+
     const deletePostButton = document.createElement('button');
-deletePostButton.textContent = 'Delete Entire Announcement';
+    deletePostButton.textContent = 'Delete Entire Announcement';
 
-deletePostButton.onclick = async () => {
-  if (!confirm('Delete this announcement and all its attachments?')) return;
+    deletePostButton.onclick = async () => {
+      if (!confirm('Delete this announcement and all its attachments?')) return;
 
-  deletePostButton.disabled = true;
+      deletePostButton.disabled = true;
 
-  const paths = (files || []).map(file => file.file_path);
-  if (post.file_path) paths.push(post.file_path);
+      const paths = (files || []).map(file => file.file_path);
+      if (post.file_path) paths.push(post.file_path);
 
-  const uniquePaths = [...new Set(paths)];
+      const uniquePaths = [...new Set(paths)];
 
-  if (uniquePaths.length) {
-    const { error } = await db.storage
-      .from('announcement-files')
-      .remove(uniquePaths);
+      if (uniquePaths.length) {
+        const {error} = await db.storage
+          .from('announcement-files')
+          .remove(uniquePaths);
 
-    if (error) {
-      alert(error.message);
-      deletePostButton.disabled = false;
-      return;
-    }
-  }
+        if (error) {
+          alert(error.message);
+          deletePostButton.disabled = false;
+          return;
+        }
+      }
 
-  const { error } = await db
-    .from('announcements')
-    .delete()
-    .eq('id', post.id);
+      const {error} = await db
+        .from('announcements')
+        .delete()
+        .eq('id', post.id);
 
-  if (error) {
-    alert(error.message);
-    deletePostButton.disabled = false;
-    return;
-  }
+      if (error) {
+        alert(error.message);
+        deletePostButton.disabled = false;
+        return;
+      }
 
-  alert('Announcement deleted successfully!');
-  await loadManageAttachments();
-};
+      alert('Announcement deleted successfully!');
+      await loadManageAttachments();
+    };
 
-section.appendChild(deletePostButton);
+    section.appendChild(deletePostButton);
 
     if (!files || files.length === 0) {
       const empty = document.createElement('p');
@@ -454,7 +445,7 @@ section.appendChild(deletePostButton);
 
         button.disabled = true;
 
-        const { error: storageError } = await db.storage
+        const {error:storageError} = await db.storage
           .from('announcement-files')
           .remove([file.file_path]);
 
@@ -464,7 +455,7 @@ section.appendChild(deletePostButton);
           return;
         }
 
-        const { error: deleteError } = await db
+        const {error:deleteError} = await db
           .from('announcement_attachments')
           .delete()
           .eq('id', file.id);
@@ -485,6 +476,7 @@ section.appendChild(deletePostButton);
     box.appendChild(section);
   }
 }
+
 async function publishAnnouncement() {
   const title = document.getElementById('announcementTitle').value.trim();
   const content = document.getElementById('announcementContent').value.trim();
@@ -499,23 +491,18 @@ async function publishAnnouncement() {
 
   result.textContent = 'Publishing...';
 
-  const {data:post, error:postError} = await db
-    .from('announcements')
-   .insert({
-  title,
-  content,
-  author_id: currentUser.id,
-  is_published: !document.getElementById('announcementSchedule').value,
- scheduled_at: document.getElementById('announcementSchedule').value
-    ? new Date(
-        document.getElementById('announcementSchedule').value
-      ).toISOString()
-    : null,
+  const scheduleValue = document.getElementById('announcementSchedule').value;
 
-published_at: document.getElementById('announcementSchedule').value
-    ? null
-    : new Date().toISOString()
-})
+  const {data:post,error:postError} = await db
+    .from('announcements')
+    .insert({
+      title,
+      content,
+      author_id: currentUser.id,
+      is_published: !scheduleValue,
+      scheduled_at: scheduleValue ? new Date(scheduleValue).toISOString() : null,
+      published_at: scheduleValue ? null : new Date().toISOString()
+    })
     .select('id')
     .single();
 
@@ -575,17 +562,17 @@ published_at: document.getElementById('announcementSchedule').value
   document.getElementById('filePermissions').innerHTML = '';
 }
 
-  async function loadAnnouncementViews(){
+async function loadAnnouncementViews() {
   const box = document.getElementById('announcementViews');
   box.textContent = 'Loading announcement views...';
 
   const {data:posts,error:postError} = await db
     .from('announcements')
     .select('id,title,created_at')
-    .eq('is_published',true)
-    .order('created_at',{ascending:false});
+    .eq('is_published', true)
+    .order('created_at', {ascending:false});
 
-  if(postError){
+  if (postError) {
     box.textContent = postError.message;
     return;
   }
@@ -593,28 +580,28 @@ published_at: document.getElementById('announcementSchedule').value
   const {data:members,error:memberError} = await db
     .from('profiles')
     .select('id,display_name')
-    .eq('role','member')
-    .eq('status','approved');
+    .eq('role', 'member')
+    .eq('status', 'approved');
 
-  if(memberError){
+  if (memberError) {
     box.textContent = memberError.message;
     return;
   }
 
   box.innerHTML = '';
 
-  if(!posts || posts.length === 0){
+  if (!posts || posts.length === 0) {
     box.textContent = 'No published announcements yet.';
     return;
   }
 
-  for(const post of posts){
+  for (const post of posts) {
     const {data:views,error:viewError} = await db
       .from('announcement_views')
       .select('user_id,viewed_at')
-      .eq('announcement_id',post.id);
+      .eq('announcement_id', post.id);
 
-    if(viewError){
+    if (viewError) {
       box.textContent = viewError.message;
       return;
     }
@@ -638,7 +625,7 @@ published_at: document.getElementById('announcementSchedule').value
     notViewed.textContent = 'Not viewed by: ' +
       (notViewedMembers.map(m => m.display_name || 'Member').join(', ') || 'Everyone viewed');
 
-    section.append(heading,count,viewed,notViewed);
+    section.append(heading, count, viewed, notViewed);
     section.style.borderBottom = '1px solid #444';
     section.style.padding = '12px 0';
 
@@ -652,9 +639,9 @@ async function loadMessages() {
   const {data,error} = await db
     .from('private_messages')
     .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
-    .order('created_at',{ascending:false});
+    .order('created_at', {ascending:false});
 
-  if(error) {
+  if (error) {
     box.textContent = error.message;
     return;
   }
@@ -663,22 +650,20 @@ async function loadMessages() {
 
   const memberIds = [...new Set(
     (data || []).map(m =>
-      m.sender_id === currentUser.id
-        ? m.recipient_id
-        : m.sender_id
+      m.sender_id === currentUser.id ? m.recipient_id : m.sender_id
     ).filter(id => id !== currentUser.id)
   )];
 
-  if(!memberIds.length) {
+  if (!memberIds.length) {
     box.textContent = 'No conversations yet.';
     return;
   }
 
-  for(const memberId of memberIds) {
+  for (const memberId of memberIds) {
     const {data:profile} = await db
       .from('profiles')
       .select('display_name')
-      .eq('id',memberId)
+      .eq('id', memberId)
       .maybeSingle();
 
     const button = document.createElement('button');
@@ -692,19 +677,16 @@ async function loadMessages() {
     button.style.border = '1px solid #d4af37';
     button.style.cursor = 'pointer';
 
-    button.onclick = () => openAdminChat(memberId,profile?.display_name || 'Member');
-   
+    button.onclick = () => openAdminChat(memberId, profile?.display_name || 'Member');
 
     box.appendChild(button);
   }
 }
-  let adminReplyingToMessage = null;
 
 function startAdminReply(msg) {
   adminReplyingToMessage = msg;
 
   document.getElementById('adminReplyPreview').style.display = 'block';
-
   document.getElementById('adminReplyPreviewText').textContent =
     msg.message || 'Media message';
 
@@ -715,12 +697,11 @@ function cancelAdminReply() {
   adminReplyingToMessage = null;
 
   document.getElementById('adminReplyPreview').style.display = 'none';
-
   document.getElementById('adminReplyPreviewText').textContent = '';
 }
-  async function openAdminChat(memberId, memberName) {
-    window.selectedChatMember = memberId;
- 
+
+async function openAdminChat(memberId, memberName) {
+  window.selectedChatMember = memberId;
 
   document.getElementById('messages').style.display = 'none';
 
@@ -736,39 +717,41 @@ function cancelAdminReply() {
     .from('private_messages')
     .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
     .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
-    .order('created_at',{ascending:true});
+    .order('created_at', {ascending:true});
 
-  if(error) {
+  if (error) {
     box.textContent = error.message;
     return;
   }
-    // MARK MEMBER MESSAGES AS READ
-const { error: readError } = await db
-  .from('private_messages')
-  .update({
-    delivered_at: new Date().toISOString(),
-    read_at: new Date().toISOString()
-  })
-  .eq('sender_id', memberId)
-  .eq('recipient_id', currentUser.id)
-  .is('read_at', null);
 
-if (readError) {
-  console.error('Read status error:', readError.message);
-}
-    const { data: refreshedMessages, error: refreshError } = await db
-  .from('private_messages')
-  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
-  .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
-  .order('created_at', { ascending: true });
+  // MARK MEMBER MESSAGES AS READ
+  const {error:readError} = await db
+    .from('private_messages')
+    .update({
+      delivered_at: new Date().toISOString(),
+      read_at: new Date().toISOString()
+    })
+    .eq('sender_id', memberId)
+    .eq('recipient_id', currentUser.id)
+    .is('read_at', null);
 
-if (!refreshError && refreshedMessages) {
-  data.splice(0, data.length, ...refreshedMessages);
-}
+  if (readError) {
+    console.error('Read status error:', readError.message);
+  }
+
+  const {data:refreshedMessages,error:refreshError} = await db
+    .from('private_messages')
+    .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
+    .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
+    .order('created_at', {ascending:true});
+
+  if (!refreshError && refreshedMessages) {
+    data.splice(0, data.length, ...refreshedMessages);
+  }
 
   box.innerHTML = '';
 
-  for(const msg of data || []) {
+  for (const msg of data || []) {
     const isOwn = msg.sender_id === currentUser.id;
 
     const row = document.createElement('div');
@@ -782,168 +765,188 @@ if (!refreshError && refreshedMessages) {
     bubble.style.padding = '12px';
     bubble.style.borderRadius = '12px';
     bubble.style.maxWidth = '75%';
-// SHOW REPLIED MESSAGE
-if (msg.reply_to_id && msg.reply_to_message) {
-  const replyBox = document.createElement('div');
-  replyBox.textContent = '↩ ' + msg.reply_to_message;
-  replyBox.style.padding = '7px';
-  replyBox.style.marginBottom = '8px';
-  replyBox.style.background = 'rgba(0,0,0,0.15)';
-  replyBox.style.borderLeft = '3px solid #d4af37';
-  replyBox.style.borderRadius = '5px';
-  replyBox.style.fontSize = '12px';
-  bubble.appendChild(replyBox);
-}
-    const message = document.createElement('p');
 
-if (msg.message) {
-  message.textContent = msg.message;
-  bubble.appendChild(message);
-}
-
-if (msg.media_path) {
-  const { data, error } = await db.storage
-    .from('private-chat-files')
-    .createSignedUrl(msg.media_path, 3600);
-
-  if (error) throw error;
-
-  let media;
-
-  if (msg.media_type?.startsWith('image/')) {
-    media = document.createElement('img');
-    media.src = data.signedUrl;
-    media.style.maxWidth = '220px';
-  } else if (msg.media_type?.startsWith('video/')) {
-    media = document.createElement('video');
-    media.src = data.signedUrl;
-    media.controls = true;
-    media.style.maxWidth = '240px';
-  } else if (msg.media_type?.startsWith('audio/')) {
-    media = document.createElement('audio');
-    media.src = data.signedUrl;
-    media.controls = true;
-  }
-
-  if (media) {
-    media.style.display = 'block';
-    media.style.margin = '8px 0';
-    bubble.appendChild(media);
-  }
-}
-if (msg.sender_id === currentUser.id) {
-  const ticks = document.createElement('span');
-
-  if (msg.read_at) {
-    ticks.textContent = ' ✓✓';
-    ticks.style.color = '#34B7F1';
-  } else if (msg.delivered_at) {
-    ticks.textContent = ' ✓✓';
-    ticks.style.color = '#999';
-  } else {
-    ticks.textContent = ' ✓';
-    ticks.style.color = '#999';
-  }
-
-  ticks.style.marginLeft = '6px';
-  bubble.appendChild(ticks);
-if (msg.sender_id === currentUser.id) {
-    
-const time = document.createElement('small');
-time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
-  timeZone: 'Asia/Kolkata'
-});
-
-
-if (isOwn) {
-  const actions = document.createElement('div');
-  actions.style.marginTop = '8px';
-
-  if (msg.message) {
-    const editBtn = document.createElement('button');
-    editBtn.textContent = '✏️ Edit';
-    editBtn.style.marginRight = '8px';
-
-    editBtn.onclick = async () => {
-      const updatedMessage = prompt('Edit your message:', msg.message);
-
-      if (updatedMessage === null) return;
-      if (!updatedMessage.trim()) {
-        alert('Message cannot be empty.');
-        return;
-      }
-
-      const { error } = await db
-        .from('private_messages')
-        .update({ message: updatedMessage.trim() })
-        .eq('id', msg.id)
-        .eq('sender_id', currentUser.id);
-
-      if (error) {
-        alert(error.message);
-        return;
-      }
-
-      await openAdminChat(
-        window.selectedChatMember,
-        document.getElementById('adminChatName').textContent
-      );
-    };
-
-    actions.appendChild(editBtn);
-  }
-
-  const deleteBtn = document.createElement('button');
-  deleteBtn.textContent = '🗑 Delete';
-
-  deleteBtn.onclick = async () => {
-    if (!confirm('Delete this message permanently?')) return;
-
-    const { error } = await db
-      .from('private_messages')
-      .delete()
-      .eq('id', msg.id)
-      .eq('sender_id', currentUser.id);
-
-    if (error) {
-      alert(error.message);
-      return;
+    // SHOW REPLIED MESSAGE
+    if (msg.reply_to_id && msg.reply_to_message) {
+      const replyBox = document.createElement('div');
+      replyBox.textContent = '↩ ' + msg.reply_to_message;
+      replyBox.style.padding = '7px';
+      replyBox.style.marginBottom = '8px';
+      replyBox.style.background = 'rgba(0,0,0,0.15)';
+      replyBox.style.borderLeft = '3px solid #d4af37';
+      replyBox.style.borderRadius = '5px';
+      replyBox.style.fontSize = '12px';
+      bubble.appendChild(replyBox);
     }
 
-    await openAdminChat(
-      window.selectedChatMember,
-      document.getElementById('adminChatName').textContent
-    );
-  };
+    const message = document.createElement('p');
 
-  actions.appendChild(deleteBtn);
-  bubble.appendChild(actions);
-}
+    if (msg.message) {
+      message.textContent = msg.message;
+      bubble.appendChild(message);
+    }
 
-bubble.append(message, time);
+    // SHOW MEDIA
+    if (msg.media_path) {
+      const {data:mediaData,error:mediaError} = await db.storage
+        .from('private-chat-files')
+        .createSignedUrl(msg.media_path, 3600);
+
+      if (mediaError) {
+        console.error('Media loading error:', mediaError.message);
+      } else {
+        let media;
+
+        if (msg.media_type?.startsWith('image/')) {
+          media = document.createElement('img');
+          media.src = mediaData.signedUrl;
+          media.style.maxWidth = '220px';
+        } else if (msg.media_type?.startsWith('video/')) {
+          media = document.createElement('video');
+          media.src = mediaData.signedUrl;
+          media.controls = true;
+          media.style.maxWidth = '240px';
+        } else if (msg.media_type?.startsWith('audio/')) {
+          media = document.createElement('audio');
+          media.src = mediaData.signedUrl;
+          media.controls = true;
+        }
+
+        if (media) {
+          media.style.display = 'block';
+          media.style.margin = '8px 0';
+          bubble.appendChild(media);
+        }
+      }
+    }
+
+    // DELIVERY AND READ TICKS
+    if (isOwn) {
+      const ticks = document.createElement('span');
+
+      if (msg.read_at) {
+        ticks.textContent = ' ✓✓';
+        ticks.style.color = '#34B7F1';
+      } else if (msg.delivered_at) {
+        ticks.textContent = ' ✓✓';
+        ticks.style.color = '#999';
+      } else {
+        ticks.textContent = ' ✓';
+        ticks.style.color = '#999';
+      }
+
+      ticks.style.marginLeft = '6px';
+      bubble.appendChild(ticks);
+    }
+
+    // REPLY BUTTON
+    const replyBtn = document.createElement('button');
+    replyBtn.textContent = '↩ Reply';
+    replyBtn.style.cursor = 'pointer';
+
+    replyBtn.onclick = () => {
+      startAdminReply(msg);
+    };
+
+    bubble.appendChild(replyBtn);
+
+    // MESSAGE TIME
+    const time = document.createElement('small');
+    time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata'
+    });
+
+    // EDIT AND DELETE OWN MESSAGES
+    if (isOwn) {
+      const actions = document.createElement('div');
+      actions.style.marginTop = '8px';
+
+      if (msg.message) {
+        const editBtn = document.createElement('button');
+        editBtn.textContent = '✏️ Edit';
+        editBtn.style.marginRight = '8px';
+
+        editBtn.onclick = async () => {
+          const updatedMessage = prompt('Edit your message:', msg.message);
+
+          if (updatedMessage === null) return;
+
+          if (!updatedMessage.trim()) {
+            alert('Message cannot be empty.');
+            return;
+          }
+
+          const {error} = await db
+            .from('private_messages')
+            .update({message: updatedMessage.trim()})
+            .eq('id', msg.id)
+            .eq('sender_id', currentUser.id);
+
+          if (error) {
+            alert(error.message);
+            return;
+          }
+
+          await openAdminChat(
+            window.selectedChatMember,
+            document.getElementById('adminChatName').textContent
+          );
+        };
+
+        actions.appendChild(editBtn);
+      }
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = '🗑 Delete';
+
+      deleteBtn.onclick = async () => {
+        if (!confirm('Delete this message permanently?')) return;
+
+        const {error} = await db
+          .from('private_messages')
+          .delete()
+          .eq('id', msg.id)
+          .eq('sender_id', currentUser.id);
+
+        if (error) {
+          alert(error.message);
+          return;
+        }
+
+        await openAdminChat(
+          window.selectedChatMember,
+          document.getElementById('adminChatName').textContent
+        );
+      };
+
+      actions.appendChild(deleteBtn);
+      bubble.appendChild(actions);
+    }
+
+    bubble.appendChild(time);
 
     row.appendChild(bubble);
     box.appendChild(row);
   }
 
   box.scrollTop = box.scrollHeight;
-   
 }
-  
-async function sendReply(memberId,message) {
+
+async function sendReply(memberId, message) {
   message = message.trim();
-  if(!message) {
+
+  if (!message) {
     alert('Write a reply first.');
     return;
   }
 
   const {error} = await db.from('private_messages').insert({
-    sender_id:currentUser.id,
-    recipient_id:memberId,
+    sender_id: currentUser.id,
+    recipient_id: memberId,
     message
   });
 
-  if(error) {
+  if (error) {
     alert(error.message);
     return;
   }
@@ -951,7 +954,8 @@ async function sendReply(memberId,message) {
   alert('Private reply sent!');
   await loadMessages();
 }
-  // CLEAR ALL MESSAGES IN SELECTED CHAT
+
+// CLEAR ALL MESSAGES
 async function clearAdminChat() {
   const memberId = window.selectedChatMember;
 
@@ -961,7 +965,7 @@ async function clearAdminChat() {
     return;
   }
 
-  const { error } = await db
+  const {error} = await db
     .from('private_messages')
     .delete()
     .or(
@@ -973,6 +977,8 @@ async function clearAdminChat() {
     return;
   }
 
+  cancelAdminReply();
+
   await openAdminChat(
     memberId,
     document.getElementById('adminChatName').textContent
@@ -980,7 +986,8 @@ async function clearAdminChat() {
 
   alert('All messages in this chat deleted!');
 }
-  async function sendAdminChatReply() {
+
+async function sendAdminChatReply() {
   const field = document.getElementById('adminReplyText');
   const message = field.value.trim();
   const memberId = window.selectedChatMember;
@@ -988,7 +995,7 @@ async function clearAdminChat() {
   if (!memberId || !message) return;
 
   try {
-    const { error } = await db.from('private_messages').insert({
+    const {error} = await db.from('private_messages').insert({
       sender_id: currentUser.id,
       recipient_id: memberId,
       message: message,
@@ -1007,10 +1014,12 @@ async function clearAdminChat() {
       memberId,
       document.getElementById('adminChatName').textContent
     );
+
   } catch (error) {
     alert('Message error: ' + error.message);
   }
 }
+
 // ADMIN CHAT MEDIA UPLOAD
 async function uploadAdminChatMedia(file) {
   if (!file || !window.selectedChatMember) return;
@@ -1019,13 +1028,13 @@ async function uploadAdminChatMedia(file) {
     const memberId = window.selectedChatMember;
     const filePath = `${currentUser.id}/${memberId}/${Date.now()}_${file.name}`;
 
-    const { error: uploadError } = await db.storage
+    const {error:uploadError} = await db.storage
       .from('private-chat-files')
       .upload(filePath, file);
 
     if (uploadError) throw uploadError;
 
-    const { error } = await db
+    const {error} = await db
       .from('private_messages')
       .insert({
         sender_id: currentUser.id,
@@ -1049,10 +1058,8 @@ async function uploadAdminChatMedia(file) {
     alert('Upload error: ' + error.message);
   }
 }
- // ADMIN VOICE RECORDING
-let adminVoiceRecorder = null;
-let adminVoiceChunks = [];
 
+// ADMIN VOICE RECORDING
 async function toggleAdminVoiceRecording() {
   const button = document.getElementById('adminVoiceRecordBtn');
 
@@ -1063,9 +1070,7 @@ async function toggleAdminVoiceRecording() {
       return;
     }
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
 
     adminVoiceChunks = [];
     adminVoiceRecorder = new MediaRecorder(stream);
@@ -1084,7 +1089,7 @@ async function toggleAdminVoiceRecording() {
       const file = new File(
         [blob],
         `voice_${Date.now()}.webm`,
-        { type: blob.type }
+        {type:blob.type}
       );
 
       stream.getTracks().forEach(track => track.stop());
@@ -1099,22 +1104,22 @@ async function toggleAdminVoiceRecording() {
     alert('Microphone error: ' + error.message);
   }
 }
+
 function closeAdminChat() {
   clearInterval(window.adminChatRefresh);
+  cancelAdminReply();
+
   document.getElementById('adminChatPanel').style.display = 'none';
   document.getElementById('messages').style.display = 'block';
 }
-  let adminMessageChannel = null;
 
 function startAdminMessageNotifications() {
-
   if (adminMessageChannel) {
     db.removeChannel(adminMessageChannel);
   }
 
   adminMessageChannel = db
     .channel('admin-private-message-notifications')
-
     .on('postgres_changes', {
       event: 'INSERT',
       schema: 'public',
@@ -1141,36 +1146,32 @@ function startAdminMessageNotifications() {
         window.selectedChatMember === msg.sender_id &&
         document.getElementById('adminChatPanel').style.display !== 'none'
       ) {
-        const name =
-          document.getElementById('adminChatName').textContent;
-
+        const name = document.getElementById('adminChatName').textContent;
         await openAdminChat(msg.sender_id, name);
       }
 
-     const { data: senderProfile } = await db
-  .from('profiles')
-  .select('display_name')
-  .eq('id', msg.sender_id)
-  .maybeSingle();
+      const {data:senderProfile} = await db
+        .from('profiles')
+        .select('display_name')
+        .eq('id', msg.sender_id)
+        .maybeSingle();
 
-const senderName = senderProfile?.display_name || 'A member';
+      const senderName = senderProfile?.display_name || 'A member';
+      const notificationText = `🔔 ${senderName} sent you a message!`;
 
-const notificationText =
-  `🔔 ${senderName} sent you a message!`;
+      document.getElementById('notice').textContent = notificationText;
 
-document.getElementById('notice').textContent = notificationText;
-
-if ('Notification' in window && Notification.permission === 'granted') {
-  new Notification('LHC Concepts', {
-    body: notificationText
-  });
-}
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('LHC Concepts', {
+          body: notificationText
+        });
+      }
     })
-
     .subscribe((status) => {
       console.log('Admin notification connection:', status);
     });
 }
+
 async function logout() {
   await db.auth.signOut();
   location.href = 'index.html';
