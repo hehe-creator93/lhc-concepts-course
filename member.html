@@ -226,7 +226,6 @@ async function loadAnnouncements(){
   .select('id,title,content,created_at,scheduled_at,published_at')
   .eq('is_published',true)
   .order('created_at',{ascending:false});
-
  if(error){
   box.textContent='Announcement error: '+error.message;
   return;
@@ -472,6 +471,8 @@ async function updateProfile() {
   document.getElementById('profileName').value = data.display_name; result.textContent = 'Profile updated successfully!';
 }
 // LOAD PRIVATE MESSAGES
+
+ 
 async function loadMessages(){
 
  const box=document.getElementById('messages');
@@ -482,7 +483,7 @@ async function loadMessages(){
 
   const {data,error}=await db
    .from('private_messages')
-   .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+   .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
    .order('created_at',{ascending:true});
 
   if(error)throw error;
@@ -502,7 +503,7 @@ if (readError) {
 }
   const { data: refreshedMessages, error: refreshError } = await db
   .from('private_messages')
-  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
   .order('created_at', { ascending: true });
 
 if (!refreshError && refreshedMessages) {
