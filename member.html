@@ -482,7 +482,7 @@ async function loadMessages(){
 
   const {data,error}=await db
    .from('private_messages')
-   .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+   .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
    .order('created_at',{ascending:true});
 
   if(error)throw error;
@@ -502,7 +502,7 @@ if (readError) {
 }
   const { data: refreshedMessages, error: refreshError } = await db
   .from('private_messages')
-  .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
   .order('created_at', { ascending: true });
 
 if (!refreshError && refreshedMessages) {
@@ -604,7 +604,71 @@ time.textContent = new Date(m.created_at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata',
   hour12: true
 });
+// EDIT AND DELETE OWN MESSAGES
+if (isOwn) {
+  const actions = document.createElement('div');
+  actions.style.marginTop = '8px';
+  actions.style.display = 'flex';
+  actions.style.gap = '10px';
 
+  // EDIT BUTTON
+  if (m.message) {
+    const editBtn = document.createElement('button');
+    editBtn.textContent = '✏️ Edit';
+    editBtn.style.cursor = 'pointer';
+
+    editBtn.onclick = async () => {
+      const updatedMessage = prompt('Edit your message:', m.message);
+
+      if (updatedMessage === null) return;
+
+      if (!updatedMessage.trim()) {
+        alert('Message cannot be empty.');
+        return;
+      }
+
+      const { error } = await db
+        .from('private_messages')
+        .update({ message: updatedMessage.trim() })
+        .eq('id', m.id)
+        .eq('sender_id', user.id);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      await loadMessages();
+    };
+
+    actions.appendChild(editBtn);
+  }
+
+  // DELETE BUTTON
+  const deleteBtn = document.createElement('button');
+  deleteBtn.textContent = '🗑 Delete';
+  deleteBtn.style.cursor = 'pointer';
+
+  deleteBtn.onclick = async () => {
+    if (!confirm('Delete this message permanently?')) return;
+
+    const { error } = await db
+      .from('private_messages')
+      .delete()
+      .eq('id', m.id)
+      .eq('sender_id', user.id);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    await loadMessages();
+  };
+
+  actions.appendChild(deleteBtn);
+  bubble.appendChild(actions);
+}
 bubble.append(who, msg, time);
 div.appendChild(bubble);
 box.appendChild(div);
