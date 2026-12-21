@@ -116,6 +116,34 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 let currentUser = null;
+  
+let presenceInterval = null;
+
+async function updateAdminPresence(){
+  if(!currentUser) return;
+
+  const { error } = await db
+    .from('member_presence')
+    .upsert({
+      user_id: currentUser.id,
+      last_seen: new Date().toISOString()
+    }, {
+      onConflict: 'user_id'
+    });
+
+  if(error) console.error('Admin presence error:', error);
+}
+
+async function startAdminPresence(){
+  if(!currentUser) return;
+
+  await updateAdminPresence();
+
+  if(presenceInterval) clearInterval(presenceInterval);
+
+  presenceInterval = setInterval(updateAdminPresence, 60000);
+}
+
 let buzzerContext = null;
 let buzzerEnabled = false;
 let adminReplyingToMessage = null;
@@ -213,6 +241,7 @@ async function start() {
 
   document.getElementById('notice').textContent = 'Admin access verified.';
   document.getElementById('dashboard').hidden = false;
+  await startAdminPresence();
 
   await loadMessages();
   await loadAnnouncementViews();
@@ -633,6 +662,7 @@ async function loadAnnouncementViews() {
   }
 }
 
+
 async function loadMessages() {
   const box = document.getElementById('messages');
 
@@ -659,6 +689,15 @@ async function loadMessages() {
     return;
   }
 
+  const {data:presenceData} = await db
+    .from('member_presence')
+    .select('user_id,last_seen')
+    .in('user_id', memberIds);
+
+  const presenceMap = new Map(
+    (presenceData || []).map(p => [p.user_id, p.last_seen])
+  );
+
   for (const memberId of memberIds) {
     const {data:profile} = await db
       .from('profiles')
@@ -666,8 +705,34 @@ async function loadMessages() {
       .eq('id', memberId)
       .maybeSingle();
 
+    const lastSeen = presenceMap.get(memberId);
+    const isOnline = lastSeen &&
+      (Date.now() - new Date(lastSeen).getTime()) < 120000;
+
+    let statusText = 'Offline';
+
+    if (isOnline) {
+      statusText = '🟢 Online';
+    } else if (lastSeen) {
+      statusText = 'Last seen: ' +
+        new Date(lastSeen).toLocaleString();
+    }
+
     const button = document.createElement('button');
-    button.textContent = profile?.display_name || 'Member';
+
+    button.innerHTML = '';
+
+    const name = document.createElement('div');
+    name.textContent = profile?.display_name || 'Member';
+
+    const status = document.createElement('small');
+    status.textContent = statusText;
+    status.style.display = 'block';
+    status.style.marginTop = '5px';
+    status.style.color = isOnline ? '#35d07f' : '#aaa';
+
+    button.append(name, status);
+
     button.style.display = 'block';
     button.style.width = '100%';
     button.style.padding = '15px';
@@ -677,11 +742,13 @@ async function loadMessages() {
     button.style.border = '1px solid #d4af37';
     button.style.cursor = 'pointer';
 
-    button.onclick = () => openAdminChat(memberId, profile?.display_name || 'Member');
+    button.onclick = () =>
+      openAdminChat(memberId, profile?.display_name || 'Member');
 
     box.appendChild(button);
   }
 }
+
 
 function startAdminReply(msg) {
   adminReplyingToMessage = msg;
