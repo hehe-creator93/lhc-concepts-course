@@ -133,6 +133,18 @@ small{color:#999}
 
   <div id="messages" style="   background:#111;   border:1px solid #333;   border-radius:12px;   padding:15px;   min-height:350px;   max-height:65vh;   overflow-y:auto;   margin:20px 0; ">   Loading... </div>
 
+ <div id="replyPreview" style="
+  display:none;
+  background:#252525;
+  border-left:4px solid #d4af37;
+  padding:10px;
+  margin:10px 0;
+  border-radius:8px;
+">
+  <strong style="color:#d4af37;">↩ Replying to</strong>
+  <span id="replyPreviewText"></span>
+  <button onclick="cancelReply()">✖</button>
+</div>
  <textarea
   id="messageText"
   placeholder="Write your message..."
@@ -470,6 +482,22 @@ async function updateProfile() {
 
   document.getElementById('profileName').value = data.display_name; result.textContent = 'Profile updated successfully!';
 }
+ let replyingToMessage = null;
+ function startReply(message) {
+  replyingToMessage = message;
+
+  document.getElementById('replyPreview').style.display = 'block';
+  document.getElementById('replyPreviewText').textContent =
+    message.message || 'Media message';
+
+  document.getElementById('messageText').focus();
+}
+
+function cancelReply() {
+  replyingToMessage = null;
+  document.getElementById('replyPreview').style.display = 'none';
+  document.getElementById('replyPreviewText').textContent = '';
+}
 // LOAD PRIVATE MESSAGES
 
  
@@ -544,7 +572,20 @@ const who = document.createElement('strong');
 who.textContent = isOwn ? 'You' : 'Admin';
 
 const msg = document.createElement('p');
+// SHOW REPLIED MESSAGE
+if (m.reply_to_id && m.reply_to_message) {
+  const replyBox = document.createElement('div');
 
+  replyBox.textContent = '↩ ' + m.reply_to_message;
+  replyBox.style.padding = '7px';
+  replyBox.style.marginBottom = '8px';
+  replyBox.style.background = 'rgba(0,0,0,0.15)';
+  replyBox.style.borderLeft = '3px solid #d4af37';
+  replyBox.style.borderRadius = '5px';
+  replyBox.style.fontSize = '12px';
+
+  bubble.appendChild(replyBox);
+}
 if (m.message) {
   msg.textContent = m.message;
   msg.style.margin = '6px 0';
@@ -605,6 +646,16 @@ time.textContent = new Date(m.created_at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata',
   hour12: true
 });
+   // REPLY TO ANY MESSAGE
+const replyBtn = document.createElement('button');
+replyBtn.textContent = '↩ Reply';
+replyBtn.style.cursor = 'pointer';
+
+replyBtn.onclick = () => {
+  startReply(m);
+};
+
+bubble.appendChild(replyBtn);
 // EDIT AND DELETE OWN MESSAGES
 if (isOwn) {
   const actions = document.createElement('div');
@@ -789,11 +840,13 @@ async function sendMessage(){
 
   const {error}=await db
    .from('private_messages')
-   .insert({
-    sender_id:user.id,
-    recipient_id:adminId,
-    message:message
-   });
+  .insert({
+  sender_id: user.id,
+  recipient_id: adminId,
+  message: message,
+  reply_to_id: replyingToMessage?.id || null,
+  reply_to_message: replyingToMessage?.message || null
+});
 
   if(error)throw error;
 
