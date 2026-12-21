@@ -699,7 +699,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+    .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
     .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
     .order('created_at',{ascending:true});
 
@@ -723,7 +723,7 @@ if (readError) {
 }
     const { data: refreshedMessages, error: refreshError } = await db
   .from('private_messages')
-  .select('sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
   .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
   .order('created_at', { ascending: true });
 
@@ -807,7 +807,74 @@ time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata'
 });
 
+
+if (isOwn) {
+  const actions = document.createElement('div');
+  actions.style.marginTop = '8px';
+
+  if (msg.message) {
+    const editBtn = document.createElement('button');
+    editBtn.textContent = '✏️ Edit';
+    editBtn.style.marginRight = '8px';
+
+    editBtn.onclick = async () => {
+      const updatedMessage = prompt('Edit your message:', msg.message);
+
+      if (updatedMessage === null) return;
+      if (!updatedMessage.trim()) {
+        alert('Message cannot be empty.');
+        return;
+      }
+
+      const { error } = await db
+        .from('private_messages')
+        .update({ message: updatedMessage.trim() })
+        .eq('id', msg.id)
+        .eq('sender_id', currentUser.id);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      await openAdminChat(
+        window.selectedChatMember,
+        document.getElementById('adminChatName').textContent
+      );
+    };
+
+    actions.appendChild(editBtn);
+  }
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.textContent = '🗑 Delete';
+
+  deleteBtn.onclick = async () => {
+    if (!confirm('Delete this message permanently?')) return;
+
+    const { error } = await db
+      .from('private_messages')
+      .delete()
+      .eq('id', msg.id)
+      .eq('sender_id', currentUser.id);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    await openAdminChat(
+      window.selectedChatMember,
+      document.getElementById('adminChatName').textContent
+    );
+  };
+
+  actions.appendChild(deleteBtn);
+  bubble.appendChild(actions);
+}
+
 bubble.append(message, time);
+
     row.appendChild(bubble);
     box.appendChild(row);
   }
