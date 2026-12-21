@@ -134,7 +134,9 @@ async function enableBuzzer() {
     if (buzzerContext.state === 'suspended') {
       await buzzerContext.resume();
     }
-
+if ('Notification' in window && Notification.permission === 'default') {
+  await Notification.requestPermission();
+}
     buzzerEnabled = true;
 
     document.getElementById('buzzerBtn').textContent =
