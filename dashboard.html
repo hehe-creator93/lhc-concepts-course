@@ -989,8 +989,24 @@ function startAdminMessageNotifications() {
         await openAdminChat(msg.sender_id, name);
       }
 
-      document.getElementById('notice').textContent =
-        '🔔 New private message received!';
+     const { data: senderProfile } = await db
+  .from('profiles')
+  .select('display_name')
+  .eq('id', msg.sender_id)
+  .maybeSingle();
+
+const senderName = senderProfile?.display_name || 'A member';
+
+const notificationText =
+  `🔔 ${senderName} sent you a message!`;
+
+document.getElementById('notice').textContent = notificationText;
+
+if ('Notification' in window && Notification.permission === 'granted') {
+  new Notification('LHC Concepts', {
+    body: notificationText
+  });
+}
     })
 
     .subscribe((status) => {
