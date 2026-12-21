@@ -69,6 +69,9 @@ small{color:#aaa}
 
 <section>
 <h2>Private Messages</h2>
+  <button onclick="enableBuzzer()" id="buzzerBtn">
+  🔔 Enable Notification Sound
+</button>
 
 <div id="messages">Loading members...</div>
 
@@ -111,6 +114,63 @@ const SUPABASE_KEY = 'sb_publishable_Os-2_ZyBpu5GbBwGgU_FXQ_zqBWxoEH';
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {   auth: {     storageKey: 'lhc-admin-auth'   } });
 let currentUser = null;
+  let buzzerContext = null;
+let buzzerEnabled = false;
+
+async function enableBuzzer() {
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+      alert('Your browser does not support notification sound.');
+      return;
+    }
+
+    if (!buzzerContext) {
+      buzzerContext = new AudioContextClass();
+    }
+
+    if (buzzerContext.state === 'suspended') {
+      await buzzerContext.resume();
+    }
+
+    buzzerEnabled = true;
+
+    document.getElementById('buzzerBtn').textContent =
+      '🔔 Notification Sound Enabled';
+
+    playMessageBuzzer();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function playMessageBuzzer() {
+  if (!buzzerEnabled || !buzzerContext) return;
+
+  const now = buzzerContext.currentTime;
+
+  [0, 0.25, 0.5].forEach(offset => {
+    const oscillator = buzzerContext.createOscillator();
+    const gain = buzzerContext.createGain();
+
+    oscillator.type = 'square';
+    oscillator.frequency.value = 880;
+
+    gain.gain.setValueAtTime(0.1, now + offset);
+    gain.gain.exponentialRampToValueAtTime(
+      0.001, now + offset + 0.18
+    );
+
+    oscillator.connect(gain);
+    gain.connect(buzzerContext.destination);
+
+    oscillator.start(now + offset);
+    oscillator.stop(now + offset + 0.2);
+  });
+}
 
 async function start() {
   const {data:{session}} = await db.auth.getSession();
@@ -155,6 +215,7 @@ if (profile.role !== 'admin' || profile.status !== 'approved') {
   await loadMessages();
   await loadAnnouncementViews();
   await loadManageAttachments();
+  startAdminMessageNotifications();
 }
 document.getElementById('announcementFile').addEventListener('change', function() {
   const box = document.getElementById('filePermissions');
@@ -884,6 +945,57 @@ function closeAdminChat() {
   clearInterval(window.adminChatRefresh);
   document.getElementById('adminChatPanel').style.display = 'none';
   document.getElementById('messages').style.display = 'block';
+}
+  let adminMessageChannel = null;
+
+function startAdminMessageNotifications() {
+
+  if (adminMessageChannel) {
+    db.removeChannel(adminMessageChannel);
+  }
+
+  adminMessageChannel = db
+    .channel('admin-private-message-notifications')
+
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'private_messages'
+    }, async (payload) => {
+
+      const msg = payload.new;
+
+      if (
+        !msg ||
+        msg.recipient_id !== currentUser.id ||
+        msg.sender_id === currentUser.id
+      ) {
+        return;
+      }
+
+      console.log('New member message received:', msg);
+
+      playMessageBuzzer();
+
+      await loadMessages();
+
+      if (
+        window.selectedChatMember === msg.sender_id &&
+        document.getElementById('adminChatPanel').style.display !== 'none'
+      ) {
+        const name =
+          document.getElementById('adminChatName').textContent;
+
+        await openAdminChat(msg.sender_id, name);
+      }
+
+      document.getElementById('notice').textContent =
+        '🔔 New private message received!';
+    })
+
+    .subscribe((status) => {
+      console.log('Admin notification connection:', status);
+    });
 }
 async function logout() {
   await db.auth.signOut();
