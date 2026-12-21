@@ -221,6 +221,52 @@ window.db = db;
 
 let user = null;
 let adminId = null;
+ 
+// ONLINE PRESENCE
+let presenceInterval = null;
+
+async function updateMyPresence(){
+  if(!user) return;
+
+  const { error } = await db
+    .from('member_presence')
+    .upsert({
+      user_id: user.id,
+      last_seen: new Date().toISOString()
+    }, {
+      onConflict: 'user_id'
+    });
+
+  if(error) console.error('Presence update:', error);
+}
+
+async function startPresence(){
+  if(!user) return;
+
+  await updateMyPresence();
+
+  if(presenceInterval) clearInterval(presenceInterval);
+
+  presenceInterval = setInterval(updateMyPresence, 60000);
+}
+
+async function getMemberPresence(userId){
+  const { data, error } = await db
+    .from('member_presence')
+    .select('last_seen')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if(error || !data) return 'Offline';
+
+  const lastSeen = new Date(data.last_seen);
+  const online = (Date.now() - lastSeen.getTime()) < 120000;
+
+  if(online) return 'Online';
+
+  return 'Last seen ' + lastSeen.toLocaleString();
+}
+
 
 // SHOW STATUS MESSAGE
 function notice(message){
@@ -920,6 +966,7 @@ async function start() {
       'Welcome to LHC CONCEPTS!';
 
     document.getElementById('app').hidden = false;
+   await startPresence();
 
     await loadAnnouncements();
     await loadMessages();
