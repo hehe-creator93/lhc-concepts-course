@@ -82,6 +82,18 @@ small{color:#aaa}
 </button>
   <h3 id="adminChatName"></h3>
   <div id="adminChatMessages"></div>
+  <div id="adminReplyPreview" style="
+  display:none;
+  background:#252525;
+  border-left:4px solid #d4af37;
+  padding:10px;
+  margin:10px 0;
+  border-radius:8px;
+">
+  <strong style="color:#d4af37;">↩ Replying to</strong>
+  <span id="adminReplyPreviewText"></span>
+  <button onclick="cancelAdminReply()">✖</button>
+</div>
   <textarea id="adminReplyText" placeholder="Write your reply..."></textarea>
 
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
@@ -686,6 +698,26 @@ async function loadMessages() {
     box.appendChild(button);
   }
 }
+  let adminReplyingToMessage = null;
+
+function startAdminReply(msg) {
+  adminReplyingToMessage = msg;
+
+  document.getElementById('adminReplyPreview').style.display = 'block';
+
+  document.getElementById('adminReplyPreviewText').textContent =
+    msg.message || 'Media message';
+
+  document.getElementById('adminReplyText').focus();
+}
+
+function cancelAdminReply() {
+  adminReplyingToMessage = null;
+
+  document.getElementById('adminReplyPreview').style.display = 'none';
+
+  document.getElementById('adminReplyPreviewText').textContent = '';
+}
   async function openAdminChat(memberId, memberName) {
     window.selectedChatMember = memberId;
  
@@ -702,7 +734,7 @@ async function loadMessages() {
 
   const {data,error} = await db
     .from('private_messages')
-    .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+    .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
     .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
     .order('created_at',{ascending:true});
 
@@ -726,7 +758,7 @@ if (readError) {
 }
     const { data: refreshedMessages, error: refreshError } = await db
   .from('private_messages')
-  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at')
+  .select('id,sender_id,recipient_id,message,created_at,media_path,media_type,media_name,delivered_at,read_at,reply_to_id,reply_to_message')
   .or(`and(sender_id.eq.${memberId},recipient_id.eq.${currentUser.id}),and(sender_id.eq.${currentUser.id},recipient_id.eq.${memberId})`)
   .order('created_at', { ascending: true });
 
@@ -750,7 +782,18 @@ if (!refreshError && refreshedMessages) {
     bubble.style.padding = '12px';
     bubble.style.borderRadius = '12px';
     bubble.style.maxWidth = '75%';
-
+// SHOW REPLIED MESSAGE
+if (msg.reply_to_id && msg.reply_to_message) {
+  const replyBox = document.createElement('div');
+  replyBox.textContent = '↩ ' + msg.reply_to_message;
+  replyBox.style.padding = '7px';
+  replyBox.style.marginBottom = '8px';
+  replyBox.style.background = 'rgba(0,0,0,0.15)';
+  replyBox.style.borderLeft = '3px solid #d4af37';
+  replyBox.style.borderRadius = '5px';
+  replyBox.style.fontSize = '12px';
+  bubble.appendChild(replyBox);
+}
     const message = document.createElement('p');
 
 if (msg.message) {
@@ -804,7 +847,8 @@ if (msg.sender_id === currentUser.id) {
 
   ticks.style.marginLeft = '6px';
   bubble.appendChild(ticks);
-}
+if (msg.sender_id === currentUser.id) {
+    
 const time = document.createElement('small');
 time.textContent = new Date(msg.created_at).toLocaleString('en-IN', {
   timeZone: 'Asia/Kolkata'
@@ -937,22 +981,35 @@ async function clearAdminChat() {
   alert('All messages in this chat deleted!');
 }
   async function sendAdminChatReply() {
-  const message = document.getElementById('adminReplyText').value;
+  const field = document.getElementById('adminReplyText');
+  const message = field.value.trim();
   const memberId = window.selectedChatMember;
-    console.log('Authenticated user:', (await db.auth.getUser()).data.user?.id);
-console.log('Current admin ID:', currentUser.id);
-console.log('Recipient ID:', memberId);
 
-  if (!memberId) return;
+  if (!memberId || !message) return;
 
-  await sendReply(memberId, message);
+  try {
+    const { error } = await db.from('private_messages').insert({
+      sender_id: currentUser.id,
+      recipient_id: memberId,
+      message: message,
+      reply_to_id: adminReplyingToMessage ? adminReplyingToMessage.id : null,
+      reply_to_message: adminReplyingToMessage
+        ? (adminReplyingToMessage.message || 'Media message')
+        : null
+    });
 
-  document.getElementById('adminReplyText').value = '';
+    if (error) throw error;
 
-  await openAdminChat(
-    memberId,
-    document.getElementById('adminChatName').textContent
-  );
+    field.value = '';
+    cancelAdminReply();
+
+    await openAdminChat(
+      memberId,
+      document.getElementById('adminChatName').textContent
+    );
+  } catch (error) {
+    alert('Message error: ' + error.message);
+  }
 }
 // ADMIN CHAT MEDIA UPLOAD
 async function uploadAdminChatMedia(file) {
